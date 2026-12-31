@@ -22,6 +22,16 @@ loom {
 	}
 }
 
+// Testes que abrem o jogo de verdade (usados na compilacao do GitHub)
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "voicechat_spells_test"
+		enableGameTests = false
+		eula = true
+	}
+}
+
 dependencies {
 	// Reconhecimento de voz offline, incluido dentro do jar
 	include(implementation("com.alphacephei:vosk:0.3.45") { transitive = false })

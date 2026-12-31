@@ -1,0 +1,45 @@
+package com.voicechatspells.test;
+
+import com.voicechatspells.client.GrimoireScreen;
+import com.voicechatspells.client.voice.VoiceManager;
+import com.voicechatspells.magic.Spell;
+import com.voicechatspells.network.CastSpellPayload;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
+/** Entra num mundo, usa o grimorio, lanca cada feitico portado e espera pela voz. */
+public class SmokeTest implements FabricClientGameTest {
+	@Override
+	public void runTest(ClientGameTestContext context) {
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksDownload();
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with voicechat_spells:grimoire");
+			context.waitTicks(20);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitForScreen(GrimoireScreen.class);
+			context.waitTicks(40);
+			context.takeScreenshot("grimoire");
+			context.setScreen(() -> null);
+
+			world.getServer().runCommand("voicechat_spells unlock @a all");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with voicechat_spells:arcane_wand");
+			context.waitTicks(20);
+			for (Spell spell : new Spell[] {Spell.MAGIC_MISSILE, Spell.FEATHER_FALL, Spell.SWIFTNESS, Spell.FIRE_BALL,
+					Spell.MEND, Spell.GUST, Spell.FROST_NOVA, Spell.TIME_STOP}) {
+				context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), true)));
+				context.waitTicks(10);
+			}
+
+			// Modelo de voz: descarregar e carregar a biblioteca nativa.
+			context.waitFor(client -> VoiceManager.get().getStatus() == VoiceManager.Status.READY
+					|| VoiceManager.get().getStatus() == VoiceManager.Status.ERROR, 3600);
+			context.runOnClient(client -> {
+				if (VoiceManager.get().getStatus() == VoiceManager.Status.ERROR) {
+					throw new AssertionError("voice: " + VoiceManager.get().getErrorMessage());
+				}
+			});
+		}
+	}
+}

@@ -1,5 +1,7 @@
 package com.voicechatspells;
 
+import com.voicechatspells.command.SpellCommands;
+import com.voicechatspells.magic.Magic;
 import com.voicechatspells.registry.ModCreativeTabs;
 import com.voicechatspells.registry.ModEffects;
 import com.voicechatspells.registry.ModItems;
@@ -16,9 +18,12 @@ public final class VoicechatSpells implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		Config.load();
 		ModSounds.init();
 		ModEffects.init();
 		ModItems.init();
 		ModCreativeTabs.init();
+		Magic.init();
+		SpellCommands.init();
 	}
 }

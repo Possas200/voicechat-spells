@@ -1,6 +1,7 @@
 package com.voicechatspells.registry;
 
 import com.voicechatspells.VoicechatSpells;
+import com.voicechatspells.item.GrimoireItem;
 import java.util.function.Function;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -19,7 +20,7 @@ public final class ModItems {
 
 	public static final Item ARCANE_WAND = register("arcane_wand", Item::new,
 			new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
-	public static final Item GRIMOIRE = register("grimoire", Item::new,
+	public static final Item GRIMOIRE = register("grimoire", GrimoireItem::new,
 			new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item MANA_POTION = register("mana_potion", Item::new,
 			new Item.Properties()

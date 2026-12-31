@@ -68,8 +68,9 @@ public class GrimoireScreen extends Screen {
 	protected void init() {
 		waypointName = new EditBox(this.font, left() + 10, top() + 20, 112, 14, Component.translatable("screen.voicechat_spells.waypoint_name"));
 		waypointName.setMaxLength(24);
-		addRenderableWidget(waypointName);
-		waypointName.visible = tab == Tab.PORTALS;
+		if (tab == Tab.PORTALS) {
+			addRenderableWidget(waypointName);
+		}
 	}
 
 	public void show(Tab next) {
@@ -84,7 +85,8 @@ public class GrimoireScreen extends Screen {
 			}
 		}
 		if (waypointName != null) {
-			waypointName.visible = tab == Tab.PORTALS;
+			// A caixa do nome so existe na aba dos portais.
+			rebuildWidgets();
 		}
 	}
 

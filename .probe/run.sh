@@ -1,0 +1,46 @@
+jar=$(find . $HOME/.gradle -name 'minecraft-merged*26.4*.jar' | grep -v sources | head -1)
+unzip -Z1 $jar > /tmp/l.txt
+p() { # classe  regex
+  for c in $(grep -E "/$1\.class$" /tmp/l.txt | sed 's/\.class$//' | head -2); do echo "== $c"; javap -protected -cp $jar "$c" | sed 's/net\.minecraft\.\([a-z0-9]*\.\)*//g; s/java\.\([a-z]*\.\)*//g; s/public //g' | grep -E "${2:-.}"; done
+}
+p SingleQuadParticle
+p 'SingleQuadParticle\$FacingCameraMode'
+p 'SingleQuadParticle\$Layer'
+p Particle ' Particle\(|remove|tick|getGroup|setPos|age|lifetime|gravity|xo;|alpha'
+p QuadParticleRenderState 'add\('
+p SpriteSet
+p ParticleEngine ' add\(|createParticle'
+p SpriteContents '^class'
+p GuiGraphicsExtractor ' blit|blitSprite|void fill|pose|void text\(|centeredText|item\('
+p EntityType ' create\(|loadEntity| is\(|_WOLF|builtInRegistryHolder'
+p Entity 'snapTo|addTag|removeTag|entityTags|getTags|teleportTo|teleport\(|saveAsPassenger|save\(|push\(|startRiding|stopRiding|unRide|hurtServer|setPos\(|absSnapTo|igniteFor|setRemainingFire|getRootVehicle|moveTo|needsSync|hurtMarked'
+p LivingEntity 'knockback|hasLineOfSight|getLastHurt|setLastHurt|getAttributeValue|dropAll|invulnerableTime|stopUsingItem|isHolding'
+p ServerPlayer 'getRespawn|findRespawn|teleport|level\(\)|getStats|getAdvancements|sendSystem|getAbilities|permissions'
+p Mob 'setNoAi|isNoAi|setTarget|getTarget|setPersistence'
+p ServerLevel 'setWeather|isRaining|setRain|getWeather|getRespawnData|findSpawn|getHeight|dimension\(|noCollision|getPlayerByUUID|getPlayerInAnyDimension|sendParticles|getGameTime|broadcastLevelEvent|levelEvent'
+p MinecraftServer 'overworld|getRespawnData|getLevel\(|findRespawn|setWeatherParameters|getWeatherData'
+p Level 'getGameTime|isRaining|getMaxLocalRawBrightness|getEntities|noCollision|explode\(|getRespawnData'
+p Wolf 'tame|setCollarColor|class'
+p TamableAnimal 'tame|isOwnedBy|setTame|setOwner'
+p IronGolem 'setPlayerCreated|class'
+p LightningBolt 'setCause|setVisualOnly|getCause'
+p LargeFireball 'LargeFireball\('
+p AreaEffectCloud 'AreaEffectCloud\(|void set'
+p Chicken '^class'
+p Player 'canHarmPlayer|findRespawn|isFallFlying|getInventory'
+p BoneMealItem 'grow|apply'
+p NeutralMob 'Anger|stopBeing'
+p ItemEntity 'ItemEntity\(|setPickUpDelay'
+p Stats 'FISH|BRED|BLOCKED|ITEM_USED|CUSTOM|ENTITY_KILLED'
+p StatsCounter 'getValue'
+p PlayerAdvancements 'getOrStartProgress'
+p ServerAdvancementManager 'get\('
+p Abilities
+p ItemStack 'is\(|isEmpty'
+p CompoundTag 'get.*Or\(|putUUID|store\(|read\(|getCompound|contains'
+p ValueInput '.'
+p TagValueOutput 'create|build'
+p TagValueInput 'create'
+p ServerGamePacketListenerImpl 'teleport'
+p BlockState 'canBeReplaced|isAir|is\('
+p Blocks ' OAK_PLANKS;|OAK_LOG;|GLASS_PANE;|OAK_DOOR;| TORCH;|AIR;|FROSTED_ICE;| COBBLESTONE;|SPRUCE_STAIRS;|SPRUCE_SLAB;|LANTERN;|CRAFTING_TABLE;|SLIME_BLOCK;'

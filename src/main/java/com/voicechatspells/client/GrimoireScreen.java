@@ -46,7 +46,6 @@ public class GrimoireScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		this.extractBackground(graphics);
 		int left = left();
 		int top = top();
 		graphics.fill(left - 6, top - 6, left + BOOK_WIDTH + 6, top + BOOK_HEIGHT + 6, 0xFF5A2D14);

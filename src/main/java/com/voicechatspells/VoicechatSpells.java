@@ -2,6 +2,8 @@ package com.voicechatspells;
 
 import com.voicechatspells.command.SpellCommands;
 import com.voicechatspells.magic.Magic;
+import com.voicechatspells.magic.MagicEvents;
+import com.voicechatspells.registry.ModParticles;
 import com.voicechatspells.network.CastSpellPayload;
 import com.voicechatspells.registry.ModCreativeTabs;
 import com.voicechatspells.registry.ModEffects;
@@ -30,5 +32,7 @@ public final class VoicechatSpells implements ModInitializer {
 		Magic.init();
 		SpellCommands.init();
 		CastSpellPayload.init();
+		MagicEvents.init();
+		ModParticles.init();
 	}
 }

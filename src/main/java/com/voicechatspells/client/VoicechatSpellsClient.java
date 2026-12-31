@@ -35,6 +35,8 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 				"key.voicechat_spells.toggle_open_mic", InputConstants.UNKNOWN.getValue(), category));
 		GrimoireItem.openScreen = () -> Minecraft.getInstance().gui.setScreen(new GrimoireScreen());
 		VoiceManager.get().start();
+		MagicCircles.init();
+		VoiceHud.init();
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 	}
 
@@ -65,13 +67,14 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 		}
 		voice.setMicActive(awakened);
 		voice.setListening(awakened && (Config.get().openMic && inGame || pressed || releaseGrace > 0));
-		if (pressed) {
+		if (pressed && (!awakened || voice.getStatus() != VoiceManager.Status.READY || !voice.isMicWorking())) {
 			showStatus(client, voice, magic, awakened);
 		}
 		VoiceManager.Utterance utterance;
 		while ((utterance = voice.pollResult()) != null) {
 			Spell spell = SpellMatcher.match(utterance.text());
 			if (spell != null) {
+				VoiceHud.heard(spell);
 				boolean shouted = Config.get().shoutingEnabled && utterance.peakDb() >= Config.get().shoutThresholdDb;
 				ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), shouted));
 			} else if (!Config.get().openMic) {

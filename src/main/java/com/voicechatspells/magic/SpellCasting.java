@@ -17,6 +17,9 @@ public final class SpellCasting {
 		if (player.isSpectator() || !player.isAlive()) {
 			return;
 		}
+		if (SpellEffects.isTimeFrozen(player)) {
+			return;
+		}
 		PlayerMagic magic = Magic.get(player);
 		if (!magic.isAwakened()) {
 			actionBar(player, Component.translatable("message.voicechat_spells.need_grimoire").withStyle(ChatFormatting.GRAY));
@@ -48,6 +51,7 @@ public final class SpellCasting {
 			sound(player, ModSounds.SPELL_FIZZLE);
 			return;
 		}
+		SpellFx.castCircle(player, spell, shouted);
 		sound(player, shouted ? ModSounds.SPELL_EMPOWERED : ModSounds.SPELL_CAST);
 		if (!free) {
 			magic.spendMana(cost);

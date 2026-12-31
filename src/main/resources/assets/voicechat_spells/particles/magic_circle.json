@@ -1,1 +1,9 @@
-{"textures": ["voicechat_spells:magic_circle"]}
+{
+ "textures": [
+  "voicechat_spells:circle_arcane",
+  "voicechat_spells:circle_runes",
+  "voicechat_spells:circle_star",
+  "voicechat_spells:circle_clock",
+  "voicechat_spells:circle_elemental"
+ ]
+}

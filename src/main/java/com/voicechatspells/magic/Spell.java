@@ -63,7 +63,9 @@ public enum Spell {
    HEY_LISTEN("hey_listen", "Hey, listen!", new String[]{"hey listen"}, 25, 600, null, 0, 1),
    I_AM_GROOT("i_am_groot", "I am Groot.", new String[]{"i am groot"}, 35, 400, "saplings_planted", 30, 1),
    INFINITY_AND_BEYOND("infinity_and_beyond", "To infinity and beyond!", new String[]{"to infinity and beyond"}, 40, 600, null, 0, 1),
-   FALCON_PUNCH("falcon_punch", "FALCON PUNCH!", new String[]{"falcon punch"}, 40, 300, "fist_kills", 20, 1);
+   FALCON_PUNCH("falcon_punch", "FALCON PUNCH!", new String[]{"falcon punch"}, 40, 300, "fist_kills", 20, 1),
+   ARCANE_SHELTER("arcane_shelter", "build a house", 50, 600),
+   FRIEND_GATE("friend_gate", "take me to my friend", 40, 600);
 
    private static final Spell[] VALUES = values();
    private final String id;

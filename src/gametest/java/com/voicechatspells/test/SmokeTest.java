@@ -26,11 +26,20 @@ public class SmokeTest implements FabricClientGameTest {
 			world.getServer().runCommand("voicechat_spells unlock @a all");
 			world.getServer().runCommand("item replace entity @a weapon.mainhand with voicechat_spells:arcane_wand");
 			context.waitTicks(20);
-			for (Spell spell : new Spell[] {Spell.MAGIC_MISSILE, Spell.FEATHER_FALL, Spell.SWIFTNESS, Spell.FIRE_BALL,
-					Spell.MEND, Spell.GUST, Spell.FROST_NOVA, Spell.TIME_STOP}) {
-				context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), true)));
-				context.waitTicks(10);
+			// Todos os feiticos, um a um, com uma criatura a frente como alvo.
+			world.getServer().runCommand("gamemode creative @a");
+			for (Spell spell : Spell.values()) {
+				world.getServer().runCommand("execute at @a run summon minecraft:zombie ^ ^ ^5 {NoAI:1b,PersistenceRequired:1b}");
+				context.waitTicks(2);
+				world.getServer().runCommand("voicechat_spells refill @a");
+				context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), spell.ordinal() % 2 == 0)));
+				context.waitTicks(25);
+				if (spell == Spell.MAGIC_MISSILE || spell == Spell.TIME_STOP || spell == Spell.ARCANE_SHELTER) {
+					context.takeScreenshot(spell.id());
+				}
+				world.getServer().runCommand("kill @e[type=!minecraft:player]");
 			}
+			context.waitTicks(900);
 
 			// Modelo de voz: descarregar e carregar a biblioteca nativa.
 			context.waitFor(client -> VoiceManager.get().getStatus() == VoiceManager.Status.READY

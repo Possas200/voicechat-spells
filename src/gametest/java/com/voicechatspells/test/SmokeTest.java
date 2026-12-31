@@ -73,7 +73,9 @@ public class SmokeTest implements FabricClientGameTest {
 				context.waitTicks(30);
 				if (spell == Spell.MEND) {
 					world.getServer().runCommand("effect clear @a");
-					world.getServer().runCommand("damage @p 12 minecraft:magic");
+					world.getServer().runCommand("effect give @a minecraft:instant_health 1 5");
+					context.waitTicks(10);
+					world.getServer().runCommand("damage @p 7 minecraft:magic");
 				} else if (spell == Spell.VERDANT_BLOOM) {
 					world.getServer().runCommand("execute at @a run setblock ~1 ~-1 ~1 minecraft:farmland[moisture=7]");
 					world.getServer().runCommand("execute at @a run setblock ~1 ~ ~1 minecraft:wheat");

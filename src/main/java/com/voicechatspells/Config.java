@@ -26,6 +26,7 @@ public final class Config {
 	public double shoutPowerMultiplier = 1.5;
 	public double shoutCostMultiplier = 1.5;
 	public boolean requireWand = true;
+	public boolean beamsBreakBlocks = true;
 	public boolean meteorsBreakBlocks = true;
 	// Voz (usado pelo cliente)
 	public boolean openMic = false;
@@ -33,6 +34,7 @@ public final class Config {
 	public boolean shoutingEnabled = true;
 	public double shoutThresholdDb = -12.0;
 	public boolean autoDownloadModel = true;
+	public String language = "en";
 	public String modelUrl = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip";
 
 	public static Config get() {

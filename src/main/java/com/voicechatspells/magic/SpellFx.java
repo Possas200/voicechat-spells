@@ -224,12 +224,60 @@ public final class SpellFx {
 		Vec3 at = player.position().add(0, 0.05, 0);
 		int style = Math.floorMod(spell.ordinal(), 3);
 		circle(level, at, 0, 90, shouted ? 2.2F : 1.5F, spell.color(), 30, style, 4, player);
+		if (spell == Spell.TIME_STOP || spell == Spell.METEOR_STORM || spell == Spell.KAMEHAMEHA || spell == Spell.RECALL
+				|| spell == Spell.FRIEND_GATE || spell == Spell.WEATHER_CALL || spell == Spell.THUNDER_STRIKE) {
+			cinematic(level, player.position(), spell.color(), 5.0F, spell == Spell.RECALL ? 60 : 40);
+		}
 		// Circulo vertical a frente, do lado para onde se olha.
 		Vec3 look = player.getLookAngle();
 		face(level, player.getEyePosition().add(look.scale(1.6)), look, shouted ? 1.0F : 0.7F, spell.color(), 18, style);
 		if (shouted) {
 			circle(level, at.add(0, 0.03, 0), 0, 90, 3.0F, 0xFFD860, 30, RUNES, -2, player);
 		}
+	}
+
+	/** Circulos em camadas no chao, aneis que sobem e um circulo no ceu. */
+	static void cinematic(ServerLevel level, Vec3 at, int color, float radius, int ticks) {
+		circle(level, at.add(0, 0.06, 0), 0, 90, radius, color, ticks, RUNES, 1.5F, null);
+		circle(level, at.add(0, 0.09, 0), 0, 90, radius * 0.6F, 0xFFFFFF, ticks, ARCANE, -3, null);
+		circle(level, at.add(0, radius * 1.6, 0), 0, 90, radius * 0.8F, color, ticks, CLOCK, 2, null);
+		for (int i = 0; i < 4; i++) {
+			float height = 0.5F + i * 0.7F;
+			float size = radius * (0.55F - i * 0.08F);
+			int left = Math.max(10, ticks - 8 - i * 8);
+			ServerScheduler.schedule(8 + i * 8, () -> circle(level, at.add(0, height, 0), 0, 90, size, color, left, ARCANE, 6, null));
+		}
+		burst(level, ParticleTypes.END_ROD, at.add(0, 1, 0), 60, radius * 0.5, 0.08);
+	}
+
+	/** Para a arquimagia: cinematico, com circulos enormes no ceu e a volta. */
+	static void grand(ServerLevel level, Vec3 at, int color, float radius, int ticks) {
+		cinematic(level, at, color, radius, ticks);
+		circle(level, at.add(0, 40, 0), 0, 90, radius, color, ticks, RUNES, -0.8F, null);
+		circle(level, at.add(0, 34, 0), 0, 90, radius * 0.6F, 0xFFFFFF, ticks, STAR, 1.6F, null);
+		for (int i = 0; i < 6; i++) {
+			Vec3 dir = Vec3.directionFromRotation(0, i * 60);
+			face(level, at.add(dir.scale(radius * 0.8)).add(0, 4, 0), dir, Math.min(5.0F, radius * 0.25F), color, ticks, ELEMENTAL);
+		}
+	}
+
+	static void gate(ServerLevel level, Vec3 at, float yaw, int color) {
+		circle(level, at.add(0, 1.2, 0), yaw, 0, 1.3F, color, 30, ARCANE, 6, null);
+		circle(level, at.add(0, 1.2, 0), yaw, 0, 0.9F, 0xFFFFFF, 30, STAR, -9, null);
+		circle(level, at.add(0, 0.05, 0), 0, 90, 1.6F, color, 30, RUNES, 2, null);
+	}
+
+	static void ring(ServerLevel level, Vec3 at, Vec3 dir, float radius, int color, int ticks) {
+		face(level, at, dir, radius, color, ticks, ARCANE);
+	}
+
+	static void impact(ServerLevel level, Vec3 at, int color) {
+		circle(level, at, 0, 90, 1.4F, color, 14, STAR, 10, null);
+		burst(level, ParticleTypes.ENCHANTED_HIT, at, 30, 0.3, 0.3);
+	}
+
+	static void blessing(ServerLevel level, Entity entity, int color) {
+		aura(level, entity, entity.position(), 1.6F, color, RUNES, ParticleTypes.END_ROD);
 	}
 
 	private static void aura(ServerLevel level, @Nullable Entity entity, Vec3 at, float radius, int color, int style, ParticleOptions particle) {

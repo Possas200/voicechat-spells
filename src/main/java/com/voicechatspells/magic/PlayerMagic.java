@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,8 +29,88 @@ public class PlayerMagic {
    private int wardTicks;
    private int rollTicks;
    private boolean dirty = true;
+   public static final int MAX_UPGRADES = 100;
+   public static final int MAX_WAYPOINTS = 64;
+   private int manaUpgrades;
+   private int cooldownUpgrades;
+   private final List<Waypoint> waypoints = new ArrayList<>();
+   private int pointA = -1;
+   private int pointB = -1;
    private int syncDelay;
    private int lastSyncedMana = Integer.MIN_VALUE;
+
+   public int manaUpgrades() {
+      return this.manaUpgrades;
+   }
+
+   public int cooldownUpgrades() {
+      return this.cooldownUpgrades;
+   }
+
+   public void addManaUpgrades(int amount) {
+      this.manaUpgrades = Math.clamp(this.manaUpgrades + amount, 0, MAX_UPGRADES);
+      this.dirty = true;
+   }
+
+   public void addCooldownUpgrades(int amount) {
+      this.cooldownUpgrades = Math.clamp(this.cooldownUpgrades + amount, 0, MAX_UPGRADES);
+      this.dirty = true;
+   }
+
+   /** Custo depois dos melhoramentos (0,5% cada). */
+   public int manaCost(Spell spell) {
+      return (int)Math.ceil(spell.manaCost() * (1.0 - this.manaUpgrades * 0.005) - 1.0E-6);
+   }
+
+   public int cooldownTicks(Spell spell) {
+      return (int)Math.round(spell.cooldownTicks() * (1.0 - this.cooldownUpgrades * 0.005));
+   }
+
+   public List<Waypoint> waypoints() {
+      return Collections.unmodifiableList(this.waypoints);
+   }
+
+   public int pointA() {
+      return this.pointA;
+   }
+
+   public int pointB() {
+      return this.pointB;
+   }
+
+   public Waypoint waypointA() {
+      return this.pointA >= 0 && this.pointA < this.waypoints.size() ? this.waypoints.get(this.pointA) : null;
+   }
+
+   public Waypoint waypointB() {
+      return this.pointB >= 0 && this.pointB < this.waypoints.size() ? this.waypoints.get(this.pointB) : null;
+   }
+
+   public void addWaypoint(Waypoint point) {
+      if (this.waypoints.size() < MAX_WAYPOINTS) {
+         this.waypoints.add(point);
+         this.dirty = true;
+      }
+   }
+
+   public void removeWaypoint(int index) {
+      if (index >= 0 && index < this.waypoints.size()) {
+         this.waypoints.remove(index);
+         this.pointA = this.pointA == index ? -1 : this.pointA > index ? this.pointA - 1 : this.pointA;
+         this.pointB = this.pointB == index ? -1 : this.pointB > index ? this.pointB - 1 : this.pointB;
+         this.dirty = true;
+      }
+   }
+
+   public void selectA(int index) {
+      this.pointA = index;
+      this.dirty = true;
+   }
+
+   public void selectB(int index) {
+      this.pointB = index;
+      this.dirty = true;
+   }
 
    public boolean isAwakened() {
       return this.awakened;
@@ -197,6 +279,10 @@ public class PlayerMagic {
       }
 
       int shownMana = (int)this.getMana();
+      // Enquanto ha tempos de espera, o grimorio precisa de os ver a descer.
+      if (this.syncDelay == 0 && Arrays.stream(this.cooldowns).anyMatch(c -> c > 0)) {
+         this.dirty = true;
+      }
       if (!this.dirty && (this.syncDelay != 0 || shownMana == this.lastSyncedMana)) {
          return false;
       }
@@ -214,6 +300,12 @@ public class PlayerMagic {
       this.unlocked.addAll(other.unlocked);
       this.progress.clear();
       this.progress.putAll(other.progress);
+      this.manaUpgrades = other.manaUpgrades;
+      this.cooldownUpgrades = other.cooldownUpgrades;
+      this.waypoints.clear();
+      this.waypoints.addAll(other.waypoints);
+      this.pointA = other.pointA;
+      this.pointB = other.pointB;
       if (wasDeath) {
          this.progress.remove("burn_ticks");
          this.progress.remove("lava_ticks");
@@ -244,6 +336,13 @@ public class PlayerMagic {
       CompoundTag prog = new CompoundTag();
       this.progress.forEach(prog::putInt);
       tag.put("Progress", prog);
+      tag.putInt("ManaUpgrades", this.manaUpgrades);
+      tag.putInt("CooldownUpgrades", this.cooldownUpgrades);
+      tag.putInt("PointA", this.pointA);
+      tag.putInt("PointB", this.pointB);
+      ListTag points = new ListTag();
+      this.waypoints.forEach(point -> points.add(point.save()));
+      tag.put("Waypoints", points);
       return tag;
    }
 
@@ -267,6 +366,15 @@ public class PlayerMagic {
       CompoundTag prog = tag.getCompoundOrEmpty("Progress");
       for (String key : prog.keySet()) {
          this.progress.put(key, prog.getIntOr(key, 0));
+      }
+      this.manaUpgrades = tag.getIntOr("ManaUpgrades", 0);
+      this.cooldownUpgrades = tag.getIntOr("CooldownUpgrades", 0);
+      this.pointA = tag.getIntOr("PointA", -1);
+      this.pointB = tag.getIntOr("PointB", -1);
+      this.waypoints.clear();
+      ListTag points = tag.getListOrEmpty("Waypoints");
+      for (int i = 0; i < points.size(); i++) {
+         this.waypoints.add(Waypoint.load(points.getCompoundOrEmpty(i)));
       }
       this.dirty = true;
    }

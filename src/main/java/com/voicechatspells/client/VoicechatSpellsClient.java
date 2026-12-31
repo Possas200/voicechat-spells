@@ -72,7 +72,7 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 		}
 		VoiceManager.Utterance utterance;
 		while ((utterance = voice.pollResult()) != null) {
-			Spell spell = SpellMatcher.match(utterance.text());
+			Spell spell = SpellMatcher.match(utterance.text(), Config.get().language);
 			if (spell != null) {
 				VoiceHud.heard(spell);
 				boolean shouted = Config.get().shoutingEnabled && utterance.peakDb() >= Config.get().shoutThresholdDb;

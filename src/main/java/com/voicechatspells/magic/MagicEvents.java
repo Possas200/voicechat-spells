@@ -57,6 +57,7 @@ public final class MagicEvents {
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerScheduler.tick();
+			Portals.tick();
 			for (LivingEntity entity : new ArrayList<>(TRACKED)) {
 				if (entity.isRemoved() || !(entity.level() instanceof ServerLevel level)) {
 					TRACKED.remove(entity);
@@ -79,6 +80,7 @@ public final class MagicEvents {
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			ServerScheduler.clear();
+			Portals.clear();
 			TRACKED.clear();
 		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {

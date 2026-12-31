@@ -110,26 +110,35 @@ public final class VoiceManager {
    }
 
    private void run() {
-      Model model;
-      try {
-         Path modelDir = ModelManager.ensureModel(progress -> {
-            this.status = VoiceManager.Status.DOWNLOADING;
-            this.downloadProgress = (float)progress;
-         });
-         this.status = VoiceManager.Status.LOADING;
-         model = loadModel(modelDir);
-      } catch (Throwable t) {
-         this.fail("Voice recognition could not start", t);
-         return;
-      }
-
-      this.status = VoiceManager.Status.READY;
-      VoicechatSpells.LOGGER.info("[Voicechat: Spells] Speech recognition ready. Microphones found: {}", listMicrophones());
-
-      try {
-         this.captureLoop(model);
-      } catch (Throwable t) {
-         this.fail("Voice recognition crashed", t);
+      while (true) {
+         String language = Config.get().language;
+         this.status = VoiceManager.Status.STARTING;
+         Model model = null;
+         try {
+            Path modelDir = ModelManager.ensureModel(language, progress -> {
+               this.status = VoiceManager.Status.DOWNLOADING;
+               this.downloadProgress = (float)progress;
+            });
+            this.status = VoiceManager.Status.LOADING;
+            model = loadModel(modelDir);
+            this.status = VoiceManager.Status.READY;
+            VoicechatSpells.LOGGER.info("[Voicechat: Spells] Speech recognition ready ({}). Microphones found: {}", language, listMicrophones());
+            this.captureLoop(model, language);
+         } catch (Throwable t) {
+            this.fail("Voice recognition could not start", t);
+         } finally {
+            if (model != null) {
+               model.close();
+            }
+         }
+         // Depois de um erro, so volta a tentar quando se escolhe outra lingua.
+         while (language.equals(Config.get().language)) {
+            try {
+               Thread.sleep(500L);
+            } catch (InterruptedException e) {
+               return;
+            }
+         }
       }
    }
 
@@ -153,8 +162,8 @@ public final class VoiceManager {
       this.status = VoiceManager.Status.ERROR;
    }
 
-   private void captureLoop(Model model) throws InterruptedException {
-      String grammar = SpellMatcher.grammarJson();
+   private void captureLoop(Model model, String language) throws InterruptedException {
+      String grammar = SpellMatcher.grammarJson(language);
       TargetDataLine line = null;
       Recognizer recognizer = null;
       byte[] chunk = new byte[0];
@@ -163,8 +172,8 @@ public final class VoiceManager {
       float peak = -80.0F;
       long nextMicAttempt = 0L;
 
-      while (true) {
-         while (this.micActive) {
+      while (language.equals(Config.get().language)) {
+         while (this.micActive && language.equals(Config.get().language)) {
             if (this.reopenRequested) {
                this.reopenRequested = false;
                if (line != null) {
@@ -280,6 +289,13 @@ public final class VoiceManager {
          this.levelDb = -80.0F;
          Thread.sleep(100L);
       }
+      if (line != null) {
+         closeQuietly(line);
+      }
+      if (recognizer != null) {
+         recognizer.close();
+      }
+      this.micWorking = false;
    }
 
    private void emit(String text, float peak) {

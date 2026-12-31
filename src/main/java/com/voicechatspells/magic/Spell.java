@@ -12,7 +12,7 @@ public enum Spell {
    SWIFTNESS("swiftness", "quick feet", 20, 600, "sprint_dm", 10000, 10),
    FIRE_BALL("fire_ball", "fire ball", 15, 20, "burn_ticks", 200, 20),
    TELEKINESIS("telekinesis", "get over here", 15, 60, "fish_caught", 10, 1),
-   VERDANT_BLOOM("verdant_bloom", "let it grow", 25, 400, "crops_harvested", 64, 1),
+   VERDANT_BLOOM("verdant_bloom", "let it grow", 25, 0, "crops_harvested", 64, 1),
    MEND("mend", "mend my wounds", 25, 240),
    VENOM_CLOUD("venom_cloud", "poison cloud", 35, 300),
    GUST("gust", "gust of wind", 20, 80),
@@ -28,7 +28,7 @@ public enum Spell {
    LIFE_DRAIN("life_drain", "drain life", 30, 160),
    IRON_GUARDIAN("iron_guardian", "iron guardian", 80, 2400),
    ARCANE_BARRAGE("arcane_barrage", "arcane barrage", 45, 200, "spell_kills", 25, 1),
-   SHADOW_STEP("shadow_step", "shadow step", 20, 60),
+   SHADOW_STEP("shadow_step", "shadow step", 20, 0),
    WEATHER_CALL("weather_call", "change the weather", 60, 6000),
    THUNDER_STRIKE("thunder_strike", "thunder strike", 45, 240),
    DRAGON_SKIN("dragon_skin", "dragon skin", 30, 1200, "lava_ticks", 100, 20),
@@ -45,7 +45,7 @@ public enum Spell {
    RECALL("recall", "take me home", 50, 2400),
    SONIC_BOOM("sonic_boom", "sonic boom", 60, 400),
    METEOR_STORM("meteor_storm", "meteor storm", 100, 1800),
-   KAMEHAMEHA("kamehameha", "KAMEHAMEHA!", new String[]{"kamehameha"}, 70, 900, null, 0, 1),
+   KAMEHAMEHA("kamehameha", "KAMEHAMEHA!", new String[]{"kamehameha"}, 90, 10000, null, 0, 1),
    FUS_RO_DAH("fus_ro_dah", "FUS RO DAH!", new String[]{"fuss row da", "fuss ro da", "first sorrow da", "for sorrow da"}, 40, 300, null, 0, 1),
    EXPELLIARMUS(
       "expelliarmus",
@@ -65,7 +65,22 @@ public enum Spell {
    INFINITY_AND_BEYOND("infinity_and_beyond", "To infinity and beyond!", new String[]{"to infinity and beyond"}, 40, 600, null, 0, 1),
    FALCON_PUNCH("falcon_punch", "FALCON PUNCH!", new String[]{"falcon punch"}, 40, 300, "fist_kills", 20, 1),
    ARCANE_SHELTER("arcane_shelter", "build a house", 50, 600),
-   FRIEND_GATE("friend_gate", "take me to my friend", 40, 600);
+   FRIEND_GATE("friend_gate", "take me to my friend", 40, 600),
+   STAIRWAY("stairway", "stairway to heaven", 40, 400),
+   FROST_WALK("frost_walk", "frost walk", 25, 600),
+   STRENGTH("strength", "give me strength", 30, 1200),
+   NIGHT_SIGHT("night_sight", "let me see", 20, 600),
+   CLEANSE("cleanse", "clear my body", 25, 300),
+   GRAND_TELEPORT("grand_teleport", "take me far away", 90, 1800),
+   TWIN_GATES("twin_gates", "open the twin gates", 80, 1800),
+   ONE_WAY_GATE("one_way_gate", "open a path", 50, 700),
+   APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 12000),
+   JUDGEMENT("judgement", "judgement of heaven", 0, 12000),
+   ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 12000),
+   BLACK_HOLE("black_hole", "black hole", 0, 12000),
+   EXCALIBUR("excalibur", "excalibur", 0, 14000),
+   SANCTUARY("sanctuary", "holy sanctuary", 0, 12000),
+   CHRONOS("chronos", "stop the world", 0, 12000);
 
    private static final Spell[] VALUES = values();
    private final String id;
@@ -118,12 +133,19 @@ public enum Spell {
       return this.spokenForms;
    }
 
+   /** Arquimagia: gasta toda a mana e tem um tempo de espera enorme. */
+   public boolean isArchmagic() {
+      return this.ordinal() >= APOCALYPSE.ordinal();
+   }
+
    public int manaCost() {
-      return (int)Math.round(this.baseManaCost * Config.get().manaCostMultiplier);
+      return (int)Math.round(this.baseManaCost * 1.2 * Config.get().manaCostMultiplier);
    }
 
    public int cooldownTicks() {
-      return (int)Math.round(this.baseCooldownTicks * Config.get().cooldownMultiplier);
+      // Arquimagia e Kamehameha mantem o tempo completo; os restantes foram reduzidos.
+      double factor = this.isArchmagic() || this == KAMEHAMEHA ? (this == KAMEHAMEHA ? 0.6 : 1.0) : 0.6;
+      return (int)Math.round(this.baseCooldownTicks * factor * Config.get().cooldownMultiplier);
    }
 
    @Nullable
@@ -182,6 +204,21 @@ public enum Spell {
          case FALCON_PUNCH -> 16756768;
          case ARCANE_SHELTER -> 0xD9A45B;
          case FRIEND_GATE -> 0x6FE0C8;
+         case STAIRWAY -> 0xC8B48A;
+         case FROST_WALK -> 0x8FE3FF;
+         case STRENGTH -> 0xFF5A3C;
+         case NIGHT_SIGHT -> 0x7A6CFF;
+         case CLEANSE -> 0xF4FFF4;
+         case GRAND_TELEPORT -> 0x4FD8FF;
+         case TWIN_GATES -> 0xB06CFF;
+         case ONE_WAY_GATE -> 0xFF9A3C;
+         case APOCALYPSE -> 0xFF3A20;
+         case JUDGEMENT -> 0xFFE86A;
+         case ABSOLUTE_ZERO -> 0xBFF4FF;
+         case BLACK_HOLE -> 0x6A20B0;
+         case EXCALIBUR -> 0xFFD24A;
+         case SANCTUARY -> 0xFFF6C0;
+         case CHRONOS -> 0xC9A0FF;
       };
    }
 

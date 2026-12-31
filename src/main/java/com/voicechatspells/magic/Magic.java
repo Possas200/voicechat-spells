@@ -67,7 +67,6 @@ public final class Magic {
 		}
 		player.sendSystemMessage(Component.translatable("message.voicechat_spells.learned",
 				spell.displayName().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD),
-				Component.literal(spell.incantation()).withStyle(ChatFormatting.YELLOW, ChatFormatting.ITALIC),
 				Component.keybind("key.voicechat_spells.push_to_talk").withStyle(ChatFormatting.AQUA))
 				.withStyle(ChatFormatting.GOLD));
 		ServerLevel level = player.level();

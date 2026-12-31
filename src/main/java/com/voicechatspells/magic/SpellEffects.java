@@ -13,6 +13,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -124,22 +125,37 @@ public final class SpellEffects {
          case FALCON_PUNCH -> falconPunch(player, power);
          case ARCANE_SHELTER -> UtilitySpells.shelter(player);
          case FRIEND_GATE -> UtilitySpells.friendGate(player, power);
+         case STAIRWAY -> NewSpells.stairway(player);
+         case FROST_WALK -> NewSpells.frostWalk(player, power);
+         case STRENGTH -> NewSpells.strength(player, power);
+         case NIGHT_SIGHT -> NewSpells.nightSight(player, power);
+         case CLEANSE -> NewSpells.cleanse(player);
+         case GRAND_TELEPORT -> Portals.grandTeleport(player, power);
+         case TWIN_GATES -> Portals.twinGates(player, power);
+         case ONE_WAY_GATE -> Portals.oneWay(player, power);
+         case APOCALYPSE -> Archmagic.apocalypse(player, power);
+         case JUDGEMENT -> Archmagic.judgement(player, power);
+         case ABSOLUTE_ZERO -> Archmagic.absoluteZero(player, power);
+         case BLACK_HOLE -> Archmagic.blackHole(player, power);
+         case EXCALIBUR -> Archmagic.excalibur(player, power);
+         case SANCTUARY -> Archmagic.sanctuary(player, power);
+         case CHRONOS -> Archmagic.chronos(player, power);
       };
    }
 
    private static boolean magicMissile(ServerPlayer player, float power) {
       ServerLevel level = player.level();
-      Vec3 eye = player.getEyePosition();
-      Vec3 look = player.getLookAngle();
-      Vec3 stop = rayEnd(player, 32.0);
-      LivingEntity target = findEntityOnRay(player, eye, stop, 0.6, LivingEntity.class, e -> e.isAlive() && !e.isSpectator() && e.isPickable() && !isAlly(player, e));
-      Vec3 impact = target != null ? target.getBoundingBox().getCenter() : stop;
+      LivingEntity target = Homing.aim(player, 40.0);
+      SpellFx.send(level, SpellFx.Kind.MISSILE, wandTip(player), target != null ? wandTip(player).add(player.getLookAngle()) : rayEnd(player, 32.0),
+            power, 0, null);
       if (target != null) {
-         strike(player, target, 6.0F * power);
-         target.knockback(0.35 * power, -look.x, -look.z, magicDamage(player), 1.0F);
+         Homing.bolt(player, target, wandTip(player), 1.4, ParticleTypes.WITCH, () -> {
+            Vec3 push = target.position().subtract(player.position()).normalize();
+            strike(player, target, 6.0F * power);
+            target.knockback(0.35 * power, -push.x, -push.z, magicDamage(player), 1.0F);
+            SpellFx.impact(level, target.getBoundingBox().getCenter(), Spell.MAGIC_MISSILE.color());
+         });
       }
-
-      SpellFx.send(level, SpellFx.Kind.MISSILE, wandTip(player), impact, power, target != null ? 1 : 0, null);
       return true;
    }
 
@@ -168,6 +184,10 @@ public final class SpellEffects {
          fireball.setPos(player.getX() + dir.x, player.getEyeY() - 0.2 + dir.y, player.getZ() + dir.z);
          fireball.setDeltaMovement(dir.scale(1.3));
          level.addFreshEntity(fireball);
+         LivingEntity seek = Homing.aim(player, 40.0);
+         if (seek != null) {
+            Homing.steer(fireball, seek, 1.3);
+         }
       }
 
       SpellFx.send(level, SpellFx.Kind.FIRE_BALL, player.getEyePosition().add(look).add(0.0, -0.2, 0.0), look, power, count, player);
@@ -348,6 +368,17 @@ public final class SpellEffects {
       Vec3 look = player.getLookAngle();
       BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
       Vec3 destination = null;
+      if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection() != Direction.UP && hit.getDirection() != Direction.DOWN) {
+         Direction into = hit.getDirection().getOpposite();
+         BlockPos wall = hit.getBlockPos();
+         Vec3 behind = Vec3.atBottomCenterOf(wall.relative(into));
+         for (int dy = 0; dy >= -1 && destination == null; dy--) {
+            Vec3 feet = new Vec3(behind.x, wall.getY() + dy, behind.z);
+            if (fits(player, feet)) {
+               destination = feet;
+            }
+         }
+      }
       if (hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP && fits(player, hit.getLocation())) {
          destination = hit.getLocation();
       }
@@ -386,7 +417,8 @@ public final class SpellEffects {
 
    private static boolean thunderStrike(ServerPlayer player, float power) {
       ServerLevel level = player.level();
-      Vec3 target = findTargetPoint(player, 48.0);
+      LivingEntity marked = Homing.aim(player, 48.0);
+      Vec3 target = marked != null ? marked.position() : findTargetPoint(player, 48.0);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -444,7 +476,8 @@ public final class SpellEffects {
 
    private static boolean meteorStorm(ServerPlayer player, float power) {
       ServerLevel level = player.level();
-      Vec3 target = findTargetPoint(player, 64.0);
+      LivingEntity marked = Homing.aim(player, 64.0);
+      Vec3 target = marked != null ? marked.position() : findTargetPoint(player, 64.0);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -494,6 +527,9 @@ public final class SpellEffects {
             && !(e instanceof Player other && !player.canHarmPlayer(other))
       );
       if (target == null) {
+         target = Homing.aim(player, 32.0);
+      }
+      if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
       }
@@ -526,7 +562,11 @@ public final class SpellEffects {
                && !state.is(Blocks.ROOTED_DIRT)
                && !state.is(BlockTags.FLOWERS)) {
                BlockPos immutable = pos.immutable();
-               if (BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), level, immutable)) {
+               boolean grew = false;
+               for (int i = 0; i < 5; i++) {
+                  grew |= BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), level, immutable);
+               }
+               if (grew) {
                   level.levelEvent(1505, immutable, 0);
                   grown++;
                }
@@ -545,7 +585,8 @@ public final class SpellEffects {
 
    private static boolean venomCloud(final ServerPlayer player, float power) {
       final ServerLevel level = player.level();
-      final Vec3 target = findTargetPoint(player, 32.0);
+      final LivingEntity marked = Homing.aim(player, 32.0);
+      final Vec3 target = marked != null ? marked.position() : findTargetPoint(player, 32.0);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -592,19 +633,10 @@ public final class SpellEffects {
 
    private static boolean polymorph(ServerPlayer player, float power) {
       ServerLevel level = player.level();
-      Mob target = findEntityOnRay(
-         player,
-         player.getEyePosition(),
-         rayEnd(player, 32.0),
-         0.4,
-         Mob.class,
-         e -> e.isAlive()
-            && !isAlly(player, e)
-            && !(e instanceof Chicken)
+      Mob target = Homing.aim(player, 32.0, Mob.class, e -> !(e instanceof Chicken)
             && !e.getType().builtInRegistryHolder().is(ConventionalEntityTypeTags.BOSSES)
             && !e.entityTags().contains("voicechat_spells_polymorph")
-            && e.getMaxHealth() <= 100.0F
-      );
+            && e.getMaxHealth() <= 100.0F);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_polymorph_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -669,9 +701,7 @@ public final class SpellEffects {
    private static boolean lifeDrain(ServerPlayer player, float power) {
       ServerLevel level = player.level();
       Vec3 eye = player.getEyePosition();
-      LivingEntity target = findEntityOnRay(
-         player, eye, rayEnd(player, 24.0), 0.6, LivingEntity.class, e -> e.isAlive() && e.isPickable() && !isAlly(player, e) && !(e instanceof ArmorStand)
-      );
+      LivingEntity target = Homing.aim(player, 32.0);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -791,9 +821,11 @@ public final class SpellEffects {
    }
 
    private static boolean timeStop(ServerPlayer player, float power) {
+      return freezeArea(player, power, power > 1.0F ? 16.0 : 12.0, (int)(100.0F * power));
+   }
+
+   static boolean freezeArea(ServerPlayer player, float power, double radius, int duration) {
       ServerLevel level = player.level();
-      double radius = power > 1.0F ? 16.0 : 12.0;
-      int duration = (int)(100.0F * power);
       long until = level.getGameTime() + duration;
       AABB area = player.getBoundingBox().inflate(radius);
       int frozen = 0;
@@ -854,7 +886,8 @@ public final class SpellEffects {
       ServerLevel level = player.level();
       double range = power > 1.0F ? 30.0 : 20.0;
       Vec3 eye = player.getEyePosition();
-      Vec3 look = player.getLookAngle();
+      LivingEntity marked = Homing.aim(player, range);
+      Vec3 look = marked != null ? marked.getBoundingBox().getCenter().subtract(eye).normalize() : player.getLookAngle();
       Vec3 end = eye.add(look.scale(range));
 
       for (LivingEntity target : level.getEntitiesOfClass(
@@ -875,14 +908,7 @@ public final class SpellEffects {
 
    private static boolean jarona(final ServerPlayer player, final float power) {
       final ServerLevel level = player.level();
-      LivingEntity first = findEntityOnRay(
-         player,
-         player.getEyePosition(),
-         rayEnd(player, 24.0),
-         1.0,
-         LivingEntity.class,
-         e -> e.isAlive() && e.isPickable() && !isAlly(player, e) && !(e instanceof ArmorStand)
-      );
+      LivingEntity first = Homing.aim(player, 32.0);
       if (first == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -1000,13 +1026,14 @@ public final class SpellEffects {
             if (!player.isRemoved() && player.isAlive() && player.level() == level) {
                Vec3 eye = player.getEyePosition();
                Vec3 look = player.getLookAngle();
-               Vec3 end = rayEnd(player, power > 1.0F ? 48.0 : 36.0);
+               Vec3 end = eye.add(look.scale(power > 1.0F ? 80.0 : 64.0));
+               Archmagic.carve(player, eye.add(look.scale(3.0)), end, power > 1.0F ? 3.2 : 2.4);
 
                for (LivingEntity target : level.getEntitiesOfClass(
                   LivingEntity.class, new AABB(eye, end).inflate(2.0), e -> e != player && e.isAlive() && !isAlly(player, e) && !(e instanceof ArmorStand)
                )) {
                   AABB box = target.getBoundingBox().inflate(1.0);
-                  if ((box.contains(eye) || !box.clip(eye, end).isEmpty()) && strike(player, target, 8.0F * power)) {
+                  if ((box.contains(eye) || !box.clip(eye, end).isEmpty()) && strike(player, target, 30.0F * power)) {
                      double resistance = 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
                      target.push(look.x * 1.5 * resistance, 0.35 * resistance, look.z * 1.5 * resistance);
                      sync(target);
@@ -1056,14 +1083,7 @@ public final class SpellEffects {
 
    private static boolean expelliarmus(ServerPlayer player, float power) {
       ServerLevel level = player.level();
-      LivingEntity target = findEntityOnRay(
-         player,
-         player.getEyePosition(),
-         rayEnd(player, 24.0),
-         0.6,
-         LivingEntity.class,
-         e -> e.isAlive() && e.isPickable() && !isAlly(player, e) && !(e instanceof ArmorStand)
-      );
+      LivingEntity target = Homing.aim(player, 32.0);
       if (target == null) {
          SpellCasting.actionBar(player, Component.translatable("message.voicechat_spells.no_target").withStyle(ChatFormatting.GRAY));
          return false;
@@ -1346,7 +1366,7 @@ public final class SpellEffects {
                Vec3 look = player.getLookAngle();
                Vec3 dir = horizontalLook(player);
                Vec3 eye = player.getEyePosition();
-               LivingEntity target = findEntityOnRay(
+               LivingEntity found = findEntityOnRay(
                   player,
                   eye,
                   rayEnd(player, power > 1.0F ? 8.0 : 6.0),
@@ -1354,6 +1374,7 @@ public final class SpellEffects {
                   LivingEntity.class,
                   e -> e.isAlive() && e.isPickable() && !isAlly(player, e) && !(e instanceof ArmorStand)
                );
+               LivingEntity target = found != null ? found : Homing.aim(player, 8.0);
                player.setDeltaMovement(dir.x * 1.3, 0.1, dir.z * 1.3);
                sync(player);
                if (target != null && strike(player, target, 8.0F * power)) {
@@ -1411,7 +1432,7 @@ public final class SpellEffects {
       return entity.entityTags().contains("voicechat_spells_frozen");
    }
 
-   private static boolean strike(ServerPlayer player, LivingEntity target, float amount) {
+   static boolean strike(ServerPlayer player, LivingEntity target, float amount) {
       boolean hurt = hurt(target, magicDamage(player), amount);
       if (hurt) {
          player.setLastHurtMob(target);
@@ -1420,14 +1441,14 @@ public final class SpellEffects {
       return hurt;
    }
 
-   private static boolean isFoe(ServerPlayer player, LivingEntity e) {
+   static boolean isFoe(ServerPlayer player, LivingEntity e) {
       return e instanceof Enemy
          || e == player.getLastHurtByMob()
          || e instanceof Mob mob && mob.getTarget() == player
          || e == player.getLastHurtMob() && player.tickCount - player.getLastHurtMobTimestamp() < 600;
    }
 
-   private static Vec3 horizontalLook(ServerPlayer player) {
+   static Vec3 horizontalLook(ServerPlayer player) {
       Vec3 look = player.getLookAngle().multiply(1.0, 0.0, 1.0);
       if (look.lengthSqr() < 1.0E-4) {
          look = Vec3.directionFromRotation(0.0F, player.getYRot());
@@ -1482,7 +1503,7 @@ public final class SpellEffects {
       return !player.level().noCollision(player, box) ? false : !player.level().getFluidState(BlockPos.containing(feet)).is(FluidTags.LAVA);
    }
 
-   private static Vec3 rayEnd(ServerPlayer player, double range) {
+   static Vec3 rayEnd(ServerPlayer player, double range) {
       Vec3 eye = player.getEyePosition();
       Vec3 end = eye.add(player.getLookAngle().scale(range));
       BlockHitResult hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -1490,7 +1511,7 @@ public final class SpellEffects {
    }
 
    @Nullable
-   private static Vec3 findTargetPoint(ServerPlayer player, double range) {
+   static Vec3 findTargetPoint(ServerPlayer player, double range) {
       Vec3 eye = player.getEyePosition();
       Vec3 end = eye.add(player.getLookAngle().scale(range));
       BlockHitResult hit = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, player));
@@ -1504,12 +1525,12 @@ public final class SpellEffects {
    }
 
    @Nullable
-   private static LivingEntity findEntityOnRay(ServerPlayer player, Vec3 from, Vec3 to, double inflate) {
+   static LivingEntity findEntityOnRay(ServerPlayer player, Vec3 from, Vec3 to, double inflate) {
       return findEntityOnRay(player, from, to, inflate, LivingEntity.class, e -> e.isAlive() && !e.isSpectator() && e.isPickable());
    }
 
    @Nullable
-   private static <T extends Entity> T findEntityOnRay(ServerPlayer player, Vec3 from, Vec3 to, double inflate, Class<T> type, Predicate<T> filter) {
+   static <T extends Entity> T findEntityOnRay(ServerPlayer player, Vec3 from, Vec3 to, double inflate, Class<T> type, Predicate<T> filter) {
       AABB search = new AABB(from, to).inflate(inflate + 1.0);
       T best = null;
       double bestDistance = Double.MAX_VALUE;
@@ -1533,7 +1554,7 @@ public final class SpellEffects {
       return best;
    }
 
-   private static Vec3 wandTip(ServerPlayer player) {
+   static Vec3 wandTip(ServerPlayer player) {
       Vec3 look = player.getLookAngle();
       Vec3 right = look.cross(new Vec3(0.0, 1.0, 0.0));
       right = right.lengthSqr() < 1.0E-4 ? Vec3.ZERO : right.normalize();

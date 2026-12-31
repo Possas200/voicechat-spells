@@ -1,10 +1,8 @@
 package com.voicechatspells.network;
 
 import com.voicechatspells.VoicechatSpells;
-import com.voicechatspells.magic.Magic;
-import com.voicechatspells.magic.PlayerMagic;
+import com.voicechatspells.magic.GrimoireActions;
 import com.voicechatspells.magic.Spell;
-import com.voicechatspells.magic.SpellData;
 import com.voicechatspells.magic.SpellCasting;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -31,22 +29,8 @@ public record CastSpellPayload(int spell, boolean shouted) implements CustomPack
 		PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GrimoirePayload.TYPE, GrimoirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CircleFxPayload.TYPE, CircleFxPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(GrimoirePayload.TYPE, (payload, context) -> {
-			ServerPlayer player = context.player();
-			PlayerMagic magic = Magic.get(player);
-			if (!magic.isAwakened()) {
-				return;
-			}
-			if (payload.action().equals("learn_all")) {
-				if (player.getAbilities().instabuild) {
-					for (Spell spell : Spell.values()) {
-						magic.unlock(spell);
-					}
-				}
-			} else {
-				SpellData.of(player).putString("voicechat_spells_friend", payload.action());
-			}
-		});
+		ServerPlayNetworking.registerGlobalReceiver(GrimoirePayload.TYPE,
+				(payload, context) -> GrimoireActions.handle(context.player(), payload.action(), payload.argument()));
 		ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
 			Spell spell = Spell.byOrdinal(payload.spell());
 			if (spell != null) {

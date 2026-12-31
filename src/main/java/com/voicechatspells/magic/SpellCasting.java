@@ -39,8 +39,13 @@ public final class SpellCasting {
 
 	private static void cast(ServerPlayer player, PlayerMagic magic, Spell spell, boolean shouted) {
 		float power = shouted ? (float)Config.get().shoutPowerMultiplier : 1.0F;
-		int cost = shouted ? (int)Math.ceil(spell.manaCost() * Config.get().shoutCostMultiplier) : spell.manaCost();
+		int base = magic.manaCost(spell);
+		int cost = shouted ? (int)Math.ceil(base * Config.get().shoutCostMultiplier) : base;
 		boolean free = player.getAbilities().instabuild;
+		if (spell.isArchmagic()) {
+			// Arquimagia: exige pelo menos 60% da mana maxima e gasta-a toda.
+			cost = (int)Math.ceil(magic.getMaxMana() * 0.6);
+		}
 		if (!free && magic.getMana() < cost) {
 			actionBar(player, Component.translatable("message.voicechat_spells.no_mana",
 					spell.displayName(), (int)magic.getMana(), cost).withStyle(ChatFormatting.BLUE));
@@ -54,9 +59,9 @@ public final class SpellCasting {
 		SpellFx.castCircle(player, spell, shouted);
 		sound(player, shouted ? ModSounds.SPELL_EMPOWERED : ModSounds.SPELL_CAST);
 		if (!free) {
-			magic.spendMana(cost);
+			magic.spendMana(spell.isArchmagic() ? (int)Math.ceil(magic.getMana()) : cost);
 		}
-		magic.setCooldown(spell, spell.cooldownTicks());
+		magic.setCooldown(spell, magic.cooldownTicks(spell));
 		actionBar(player, shouted
 				? Component.translatable("message.voicechat_spells.cast_empowered", spell.displayName())
 						.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)

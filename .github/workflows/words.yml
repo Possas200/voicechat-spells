@@ -1,0 +1,10 @@
+name: words
+on:
+  push:
+    paths: ['src/main/resources/assets/voicechat_spells/incantations/**', 'tools/check_words.py', '.github/workflows/words.yml']
+jobs:
+  vocabulary:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install vosk==0.3.45 && python3 tools/check_words.py

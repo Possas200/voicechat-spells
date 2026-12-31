@@ -224,6 +224,9 @@ public final class SpellFx {
 		Vec3 at = player.position().add(0, 0.05, 0);
 		int style = Math.floorMod(spell.ordinal(), 3);
 		circle(level, at, 0, 90, shouted ? 2.2F : 1.5F, spell.color(), 30, style, 4, player);
+		// Circulo vertical a frente, do lado para onde se olha.
+		Vec3 look = player.getLookAngle();
+		face(level, player.getEyePosition().add(look.scale(1.6)), look, shouted ? 1.0F : 0.7F, spell.color(), 18, style);
 		if (shouted) {
 			circle(level, at.add(0, 0.03, 0), 0, 90, 3.0F, 0xFFD860, 30, RUNES, -2, player);
 		}

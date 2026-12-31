@@ -64,7 +64,46 @@ public class SmokeTest implements FabricClientGameTest {
 				context.waitTicks(spell == Spell.ARCANE_SHELTER ? 60 : 20);
 				world.getServer().runCommand("kill @e[type=!minecraft:player]");
 			}
-			context.waitTicks(900);
+			// Segunda ronda para os que precisam de condicoes proprias: ferido, plantacao e um alvo que se mexe.
+			context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+			world.getServer().runCommand("gamemode survival @a");
+			world.getServer().runCommand("effect give @a minecraft:resistance 60 3");
+			for (Spell spell : List.of(Spell.MEND, Spell.LIFE_DRAIN, Spell.TIME_STOP, Spell.VERDANT_BLOOM)) {
+				world.getServer().runCommand("execute as @a at @s run tp @s ~ -60 ~ 0 0");
+				context.waitTicks(30);
+				if (spell == Spell.MEND) {
+					world.getServer().runCommand("damage @a 8 minecraft:magic");
+				} else if (spell == Spell.VERDANT_BLOOM) {
+					world.getServer().runCommand("execute at @a run setblock ~1 ~-1 ~1 minecraft:farmland[moisture=7]");
+					world.getServer().runCommand("execute at @a run setblock ~1 ~ ~1 minecraft:wheat");
+				} else {
+					world.getServer().runCommand("execute at @a run summon minecraft:husk ~ ~ ~5 {PersistenceRequired:1b}");
+				}
+				context.waitTicks(3);
+				world.getServer().runCommand("voicechat_spells refill @a");
+				context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), false)));
+				context.waitTicks(3);
+				boolean cast = world.getServer().computeOnServer(server ->
+						Magic.get(server.getPlayerList().getPlayers().get(0)).getCooldown(spell) > 0);
+				LoggerFactory.getLogger("spelltest").info("SPELLTEST2 {} {}", spell.id(), cast ? "OK" : "FAILED");
+				context.waitTicks(20);
+				world.getServer().runCommand("kill @e[type=!minecraft:player]");
+			}
+			// Grimorio na mao e a casa vista de fora.
+			world.getServer().runCommand("gamemode creative @a");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
+			world.getServer().runCommand("item replace entity @a weapon.mainhand with voicechat_spells:grimoire");
+			world.getServer().runCommand("weather clear");
+			world.getServer().runCommand("execute as @a at @s run tp @s ~60 -60 ~ 0 0");
+			context.waitTicks(100);
+			context.takeScreenshot("book_in_hand");
+			world.getServer().runCommand("voicechat_spells refill @a");
+			context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(Spell.ARCANE_SHELTER.ordinal(), false)));
+			context.waitTicks(80);
+			world.getServer().runCommand("execute as @a at @s run tp @s ~6 ~3 ~-7 35 18");
+			context.waitTicks(40);
+			context.takeScreenshot("house");
+			context.waitTicks(400);
 
 			// Modelo de voz: descarregar e carregar a biblioteca nativa.
 			context.waitFor(client -> VoiceManager.get().getStatus() == VoiceManager.Status.READY

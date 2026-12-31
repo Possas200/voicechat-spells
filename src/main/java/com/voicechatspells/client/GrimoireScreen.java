@@ -59,21 +59,29 @@ public class GrimoireScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		int left = left();
 		int top = top();
-		// Livro com volume: sombra, capa grossa, maco de paginas e lombada em curva.
-		graphics.fill(left - 4, top + 4, left + BOOK_WIDTH + 16, top + BOOK_HEIGHT + 16, 0x60000000);
-		graphics.fillGradient(left - 9, top - 7, left + BOOK_WIDTH + 9, top + BOOK_HEIGHT + 9, 0xFF6B2A86, 0xFF2E0F45);
-		graphics.fill(left - 7, top - 5, left + BOOK_WIDTH + 7, top - 4, 0xFFD4AA46);
-		graphics.fill(left - 7, top + BOOK_HEIGHT + 6, left + BOOK_WIDTH + 7, top + BOOK_HEIGHT + 7, 0xFFD4AA46);
-		for (int i = 4; i >= 1; i--) {
-			int shade = i % 2 == 0 ? 0xFFCDBB8E : 0xFFE6D6AE;
-			graphics.fill(left - i, top + i, left + BOOK_WIDTH + i, top + BOOK_HEIGHT + i, shade);
+		// Livro em perspectiva, visto um pouco de cima: capa mais larga em baixo, maco de folhas e paginas curvas.
+		graphics.fill(left - 8, top + BOOK_HEIGHT + 12, left + BOOK_WIDTH + 20, top + BOOK_HEIGHT + 20, 0x50000000);
+		int rows = BOOK_HEIGHT + 20;
+		for (int row = 0; row < rows; row += 2) {
+			int flare = row * 12 / rows;
+			int shade = 0xFF000000 | mix(0x3A1454, 0x6E2C8C, row / (float)rows);
+			graphics.fill(left - 6 - flare, top - 8 + row, left + BOOK_WIDTH + 6 + flare, top - 6 + row, shade);
 		}
-		graphics.fill(left, top, left + BOOK_WIDTH, top + BOOK_HEIGHT, 0xFFF4E8C9);
-		for (int i = 0; i < 18; i++) {
-			int shadow = (18 - i) * 5 << 24 | 0x3A2208;
-			graphics.fill(left + PAGE_WIDTH - i - 1, top, left + PAGE_WIDTH - i, top + BOOK_HEIGHT, shadow);
-			graphics.fill(left + PAGE_WIDTH + i, top, left + PAGE_WIDTH + i + 1, top + BOOK_HEIGHT, shadow);
+		graphics.fill(left - 18, top + BOOK_HEIGHT + 12, left + BOOK_WIDTH + 18, top + BOOK_HEIGHT + 15, 0xFF2A0C40);
+		graphics.fill(left - 17, top + BOOK_HEIGHT + 12, left + BOOK_WIDTH + 17, top + BOOK_HEIGHT + 13, 0xFFD4AA46);
+		for (int column = 0; column < BOOK_WIDTH; column += 2) {
+			float t = Math.abs(column + 1 - PAGE_WIDTH) / (float)PAGE_WIDTH;
+			int lift = (int)Math.round(7.0 * Math.sin(Math.PI * Math.sqrt(t)));
+			int x = left + column;
+			// folhas empilhadas por baixo de cada pagina
+			for (int i = 8; i >= 2; i -= 2) {
+				graphics.fill(x, top + BOOK_HEIGHT - lift + i - 2, x + 2, top + BOOK_HEIGHT - lift + i, i % 4 == 0 ? 0xFFC9B585 : 0xFFEADBB2);
+			}
+			float shadow = Math.max(0.0F, 1.0F - t * 5.0F);
+			int paper = 0xFF000000 | mix(mix(0xF4E8C9, 0xFFF8E4, lift / 7.0F), 0x9C855C, shadow);
+			graphics.fill(x, top - lift, x + 2, top + BOOK_HEIGHT - lift, paper);
 		}
+
 		for (int[] corner : new int[][] {{left - 9, top - 7}, {left + BOOK_WIDTH - 3, top - 7},
 				{left - 9, top + BOOK_HEIGHT - 3}, {left + BOOK_WIDTH - 3, top + BOOK_HEIGHT - 3}}) {
 			graphics.fill(corner[0], corner[1], corner[0] + 12, corner[1] + 12, 0xFFD4AA46);
@@ -160,6 +168,16 @@ public class GrimoireScreen extends Screen {
 	}
 
 	private record Choice(String id, Component name) {
+	}
+
+	private static int mix(int from, int to, float amount) {
+		int result = 0;
+		for (int shift = 0; shift <= 16; shift += 8) {
+			int a = from >> shift & 0xFF;
+			int b = to >> shift & 0xFF;
+			result |= Math.round(a + (b - a) * amount) << shift;
+		}
+		return result;
 	}
 
 	private int wrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color) {

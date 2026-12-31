@@ -9,9 +9,12 @@ import com.voicechatspells.registry.ModItems;
 import com.voicechatspells.registry.ModSounds;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class VoicechatSpells implements ModInitializer {
 	public static final String MODID = "voicechat_spells";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MODID);
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MODID, path);

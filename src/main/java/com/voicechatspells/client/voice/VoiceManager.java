@@ -18,7 +18,6 @@ import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.Mixer;
 import javax.sound.sampled.TargetDataLine;
 import javax.sound.sampled.DataLine.Info;
-import org.jspecify.annotations.Nullable;
 import org.vosk.LibVosk;
 import org.vosk.LogLevel;
 import org.vosk.Model;
@@ -70,7 +69,6 @@ public final class VoiceManager {
       return this.listening && this.status == VoiceManager.Status.READY && this.micWorking;
    }
 
-   @Nullable
    public VoiceManager.Utterance pollResult() {
       return (VoiceManager.Utterance)this.results.poll();
    }

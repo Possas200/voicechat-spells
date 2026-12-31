@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -60,7 +61,7 @@ public final class SpellEffects {
 		if (target != null) {
 			end = target.getBoundingBox().getCenter();
 			target.hurtServer(level, player.damageSources().indirectMagic(player, player), 6.0F * power);
-			target.knockback(0.35 * power, -look.x, -look.z);
+			launch(target, look.x * 0.35 * power, 0.2, look.z * 0.35 * power);
 		}
 		Vec3 step = end.subtract(eye);
 		int points = (int)(step.length() * 3);
@@ -116,9 +117,7 @@ public final class SpellEffects {
 		Vec3 look = player.getLookAngle();
 		Vec3 eye = player.getEyePosition();
 		if (player.getXRot() > 60.0F) {
-			Vec3 motion = player.getDeltaMovement();
-			player.setDeltaMovement(motion.x, Math.sqrt(power) + 0.1, motion.z);
-			player.hurtMarked = true;
+			launch(player, 0.0, Math.sqrt(power) + 0.1 - player.getDeltaMovement().y, 0.0);
 			player.resetFallDistance();
 		} else {
 			double range = 8.0 * power;
@@ -127,9 +126,7 @@ public final class SpellEffects {
 				double distance = to.length();
 				if (distance <= range && distance >= 0.01 && to.normalize().dot(look) >= 0.55) {
 					double strength = (1.0 - distance / range) * 1.6 * power + 0.6;
-					entity.setDeltaMovement(entity.getDeltaMovement()
-							.add(look.x * strength, Math.max(0.35, look.y * strength * 0.5 + 0.3), look.z * strength));
-					entity.hurtMarked = true;
+					launch(entity, look.x * strength, Math.max(0.35, look.y * strength * 0.5 + 0.3), look.z * strength);
 				}
 			}
 		}
@@ -150,6 +147,14 @@ public final class SpellEffects {
 		}
 		particles(level, ParticleTypes.SNOWFLAKE, player.position(), 200, radius / 2);
 		return true;
+	}
+
+	/** Empurra a entidade; os jogadores precisam de receber a nova velocidade. */
+	private static void launch(Entity entity, double x, double y, double z) {
+		entity.push(x, y, z);
+		if (entity instanceof ServerPlayer target) {
+			target.connection.send(new ClientboundSetEntityMotionPacket(target));
+		}
 	}
 
 	private static void particles(ServerLevel level, ParticleOptions type, Vec3 at, int count, double spread) {

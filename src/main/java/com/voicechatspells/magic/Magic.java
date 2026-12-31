@@ -24,9 +24,15 @@ public final class Magic {
 			builder -> builder
 					.initializer(PlayerMagic::new)
 					.persistent(CompoundTag.CODEC.xmap(PlayerMagic::fromTag, PlayerMagic::save))
-					.copyOnDeath()
-					.syncWith(ByteBufCodecs.COMPOUND_TAG.map(PlayerMagic::fromTag, PlayerMagic::save).cast(),
-							AttachmentSyncPredicate.targetOnly()));
+					.copyOnDeath());
+
+	/**
+	 * Copia enviada ao proprio jogador. O Fabric so sincroniza quando o valor muda, e o PlayerMagic
+	 * e alterado no lugar, por isso enviamos uma fotografia dos dados.
+	 */
+	private static final AttachmentType<CompoundTag> SYNCED = AttachmentRegistry.create(
+			VoicechatSpells.id("player_magic_sync"),
+			builder -> builder.syncWith(ByteBufCodecs.COMPOUND_TAG.cast(), AttachmentSyncPredicate.targetOnly()));
 
 	private Magic() {
 	}
@@ -37,7 +43,8 @@ public final class Magic {
 
 	/** Copia sincronizada no cliente; null enquanto nao chega do servidor. */
 	public static PlayerMagic peek(Player player) {
-		return player.getAttached(TYPE);
+		CompoundTag tag = player.getAttached(SYNCED);
+		return tag == null ? null : PlayerMagic.fromTag(tag);
 	}
 
 	public static void init() {
@@ -47,8 +54,9 @@ public final class Magic {
 				if (magic.isAwakened()) {
 					magic.tick(player.hasEffect(ModEffects.MANA_SURGE));
 				}
-				if (magic.pollSync()) {
-					player.setAttached(TYPE, magic);
+				// hasAttached: depois de morrer, a copia nova do jogador ainda nao tem os dados enviados
+				if (magic.pollSync() || !player.hasAttached(SYNCED)) {
+					player.setAttached(SYNCED, magic.save());
 				}
 			}
 		});

@@ -31,7 +31,7 @@ public final class VoiceHud {
 		HudElementRegistry.addLast(VoicechatSpells.id("voice_hud"), VoiceHud::render);
 	}
 
-	static void heard(Spell spell) {
+	public static void heard(Spell spell) {
 		heard = spell;
 		heardAt = System.currentTimeMillis();
 	}

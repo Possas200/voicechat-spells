@@ -261,5 +261,12 @@
   "commands.voicechat_spells.mana.success": "Set the mana of %s player(s)",
   "commands.voicechat_spells.manaregen.set": "Mana regeneration multiplier set to x%s",
   "commands.voicechat_spells.manaregen.potion_set": "Mana Potion (Mana Surge) regeneration multiplier set to x%s",
-  "commands.voicechat_spells.manaregen.show": "Mana regeneration: x%s (%s mana/second). Mana Potion: x%s on top of that."
+  "commands.voicechat_spells.manaregen.show": "Mana regeneration: x%s (%s mana/second). Mana Potion: x%s on top of that.",
+  "key.category.voicechat_spells.main": "Voicechat: Spells",
+  "message.voicechat_spells.not_ported": "%s is not available in this version yet.",
+  "message.voicechat_spells.voice_downloading": "Downloading the speech model... %s%%",
+  "message.voicechat_spells.voice_loading": "Loading speech recognition...",
+  "message.voicechat_spells.voice_error": "Voice recognition failed: %s",
+  "message.voicechat_spells.mic_error": "Microphone problem: %s",
+  "message.voicechat_spells.listening": "Listening... (mana %s / %s)"
 }

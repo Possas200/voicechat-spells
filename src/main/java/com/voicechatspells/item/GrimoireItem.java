@@ -13,12 +13,19 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 public class GrimoireItem extends Item {
+	/** Definido pelo cliente; no servidor dedicado fica sem efeito. */
+	public static Runnable openScreen = () -> {
+	};
+
 	public GrimoireItem(Properties properties) {
 		super(properties);
 	}
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (level.isClientSide()) {
+			openScreen.run();
+		}
 		if (player instanceof ServerPlayer serverPlayer) {
 			PlayerMagic magic = Magic.get(serverPlayer);
 			if (!magic.isAwakened()) {

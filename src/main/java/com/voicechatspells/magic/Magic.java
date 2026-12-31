@@ -3,12 +3,15 @@ package com.voicechatspells.magic;
 import com.voicechatspells.VoicechatSpells;
 import com.voicechatspells.registry.ModEffects;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -21,7 +24,9 @@ public final class Magic {
 			builder -> builder
 					.initializer(PlayerMagic::new)
 					.persistent(CompoundTag.CODEC.xmap(PlayerMagic::fromTag, PlayerMagic::save))
-					.copyOnDeath());
+					.copyOnDeath()
+					.syncWith(ByteBufCodecs.COMPOUND_TAG.map(PlayerMagic::fromTag, PlayerMagic::save).cast(),
+							AttachmentSyncPredicate.targetOnly()));
 
 	private Magic() {
 	}
@@ -30,12 +35,20 @@ public final class Magic {
 		return player.getAttachedOrCreate(TYPE);
 	}
 
+	/** Copia sincronizada no cliente; null enquanto nao chega do servidor. */
+	public static PlayerMagic peek(Player player) {
+		return player.getAttached(TYPE);
+	}
+
 	public static void init() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				PlayerMagic magic = get(player);
 				if (magic.isAwakened()) {
 					magic.tick(player.hasEffect(ModEffects.MANA_SURGE));
+				}
+				if (magic.pollSync()) {
+					player.setAttached(TYPE, magic);
 				}
 			}
 		});

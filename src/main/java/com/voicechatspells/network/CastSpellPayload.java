@@ -1,0 +1,35 @@
+package com.voicechatspells.network;
+
+import com.voicechatspells.VoicechatSpells;
+import com.voicechatspells.magic.Spell;
+import com.voicechatspells.magic.SpellCasting;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+public record CastSpellPayload(int spell, boolean shouted) implements CustomPacketPayload {
+	public static final CustomPacketPayload.Type<CastSpellPayload> TYPE =
+			new CustomPacketPayload.Type<>(VoicechatSpells.id("cast_spell"));
+	public static final StreamCodec<RegistryFriendlyByteBuf, CastSpellPayload> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, CastSpellPayload::spell,
+			ByteBufCodecs.BOOL, CastSpellPayload::shouted,
+			CastSpellPayload::new);
+
+	@Override
+	public CustomPacketPayload.Type<CastSpellPayload> type() {
+		return TYPE;
+	}
+
+	public static void init() {
+		PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
+			Spell spell = Spell.byOrdinal(payload.spell());
+			if (spell != null) {
+				SpellCasting.handleCastRequest(context.player(), spell, payload.shouted());
+			}
+		});
+	}
+}

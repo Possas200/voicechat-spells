@@ -7,7 +7,7 @@
 	"license": "All Rights Reserved",
 	"icon": "assets/voicechat_spells/icon.png",
 	"environment": "*",
-	"entrypoints": { "main": ["com.voicechatspells.VoicechatSpells"] },
+	"entrypoints": { "main": ["com.voicechatspells.VoicechatSpells"], "client": ["com.voicechatspells.client.VoicechatSpellsClient"] },
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "26.4",

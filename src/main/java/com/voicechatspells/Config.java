@@ -27,9 +27,24 @@ public final class Config {
 	public double shoutCostMultiplier = 1.5;
 	public boolean requireWand = true;
 	public boolean meteorsBreakBlocks = true;
+	// Voz (usado pelo cliente)
+	public boolean openMic = false;
+	public String microphone = "";
+	public boolean shoutingEnabled = true;
+	public double shoutThresholdDb = -12.0;
+	public boolean autoDownloadModel = true;
+	public String modelUrl = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip";
 
 	public static Config get() {
 		return instance;
+	}
+
+	public static void save() {
+		try {
+			Files.writeString(FabricLoader.getInstance().getConfigDir().resolve(VoicechatSpells.MODID + ".json"), GSON.toJson(instance));
+		} catch (IOException e) {
+			LOGGER.warn("Could not save the config", e);
+		}
 	}
 
 	public static void load() {

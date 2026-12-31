@@ -72,7 +72,8 @@ public class SmokeTest implements FabricClientGameTest {
 				world.getServer().runCommand("execute as @a at @s run tp @s ~ -60 ~ 0 0");
 				context.waitTicks(30);
 				if (spell == Spell.MEND) {
-					world.getServer().runCommand("damage @a 8 minecraft:magic");
+					world.getServer().runCommand("effect clear @a");
+					world.getServer().runCommand("damage @a 12 minecraft:magic");
 				} else if (spell == Spell.VERDANT_BLOOM) {
 					world.getServer().runCommand("execute at @a run setblock ~1 ~-1 ~1 minecraft:farmland[moisture=7]");
 					world.getServer().runCommand("execute at @a run setblock ~1 ~ ~1 minecraft:wheat");
@@ -97,8 +98,14 @@ public class SmokeTest implements FabricClientGameTest {
 			world.getServer().runCommand("execute as @a at @s run tp @s ~60 -60 ~ 0 0");
 			context.waitTicks(100);
 			context.takeScreenshot("book_in_hand");
+			world.getServer().runCommand("item replace entity @a weapon.offhand with voicechat_spells:arcane_wand");
 			world.getServer().runCommand("voicechat_spells refill @a");
+			context.waitTicks(5);
 			context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(Spell.ARCANE_SHELTER.ordinal(), false)));
+			context.waitTicks(3);
+			boolean built = world.getServer().computeOnServer(server ->
+					Magic.get(server.getPlayerList().getPlayers().get(0)).getCooldown(Spell.ARCANE_SHELTER) > 0);
+			LoggerFactory.getLogger("spelltest").info("SPELLTEST2 house {}", built ? "OK" : "FAILED");
 			context.waitTicks(80);
 			world.getServer().runCommand("execute as @a at @s run tp @s ~6 ~3 ~-7 35 18");
 			context.waitTicks(40);

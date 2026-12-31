@@ -9,7 +9,6 @@ import java.util.Map;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.util.Mth;
 
 public class PlayerMagic {
    private static final int SPELL_COUNT = Spell.values().length;
@@ -53,7 +52,7 @@ public class PlayerMagic {
    }
 
    public void setMana(float value) {
-      this.mana = Mth.clamp(value, 0.0F, (float)this.getMaxMana());
+      this.mana = Math.clamp(value, 0.0F, (float)this.getMaxMana());
    }
 
    public void spendMana(int amount) {

@@ -180,6 +180,8 @@ public enum Spell {
          case I_AM_GROOT -> 10119738;
          case INFINITY_AND_BEYOND -> 9232442;
          case FALCON_PUNCH -> 16756768;
+         case ARCANE_SHELTER -> 0xD9A45B;
+         case FRIEND_GATE -> 0x6FE0C8;
       };
    }
 

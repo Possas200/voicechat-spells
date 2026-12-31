@@ -141,7 +141,7 @@ public final class MagicEvents {
 		for (Item item : new Item[] {ModItems.ARCANE_WAND, ModItems.GRIMOIRE}) {
 			ItemStack stack = new ItemStack(item);
 			if (!player.getInventory().add(stack)) {
-				player.drop(stack, false);
+				player.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack));
 			}
 		}
 	}
@@ -169,8 +169,9 @@ public final class MagicEvents {
 		if (magic.getWardCharges() <= 0) {
 			return false;
 		}
-		if (player.invulnerableTime <= 10) {
-			player.invulnerableTime = 20;
+		long now = player.level().getGameTime();
+		if (now - SpellData.of(player).getLongOr("voicechat_spells_ward_hit", 0L) >= 10) {
+			SpellData.of(player).putLong("voicechat_spells_ward_hit", now);
 			int left = magic.consumeWardCharge();
 			SpellFx.send(player.level(), SpellFx.Kind.WARD_HIT, player.position(), 1.0F, left, player);
 			if (left == 0) {

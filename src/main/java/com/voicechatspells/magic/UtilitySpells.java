@@ -36,7 +36,7 @@ final class UtilitySpells {
 				}
 			}
 		}
-		SpellFx.send(level, SpellFx.Kind.SHELTER, at(door, forward, right, 0, 0, 2).getCenter().add(0, -0.5, 0));
+		SpellFx.send(level, SpellFx.Kind.SHELTER, net.minecraft.world.phys.Vec3.atCenterOf(at(door, forward, right, 0, 0, 2)).add(0, -0.5, 0));
 		for (int y = -1; y <= 4; y++) {
 			int layer = y;
 			ServerScheduler.schedule((y + 2) * 6, () -> buildLayer(level, door, forward, right, layer));

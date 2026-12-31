@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -216,7 +215,7 @@ final class UnlockTracker {
 	}
 
 	static void onBreak(ServerPlayer player, BlockPos pos, BlockState state) {
-		if (pos.getY() < 0 && state.is(BlockTags.DIAMOND_ORES)) {
+		if (pos.getY() < 0 && (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE))) {
 			unlock(player, Spell.EARTHQUAKE);
 		}
 		if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)) {

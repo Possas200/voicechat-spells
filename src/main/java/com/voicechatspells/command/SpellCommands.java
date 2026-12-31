@@ -3,12 +3,15 @@ package com.voicechatspells.command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.voicechatspells.VoicechatSpells;
 import com.voicechatspells.magic.Magic;
 import com.voicechatspells.magic.PlayerMagic;
 import com.voicechatspells.magic.Spell;
 import java.util.Collection;
 import java.util.List;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -22,7 +25,7 @@ public final class SpellCommands {
 	public static void init() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
 				Commands.literal("voicechat_spells")
-						.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+						.requires(PermissionPredicates.require(VoicechatSpells.id("command"), PermissionLevel.GAMEMASTERS))
 						.then(Commands.literal("unlock")
 								.then(spells(Commands.argument("targets", EntityArgument.players()), true)))
 						.then(Commands.literal("lock")

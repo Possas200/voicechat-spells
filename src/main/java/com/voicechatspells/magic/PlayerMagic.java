@@ -53,7 +53,7 @@ public class PlayerMagic {
    }
 
    public void setMana(float value) {
-      this.mana = Mth.clamp(value, 0.0F, this.getMaxMana());
+      this.mana = Mth.clamp(value, 0.0F, (float)this.getMaxMana());
    }
 
    public void spendMana(int amount) {

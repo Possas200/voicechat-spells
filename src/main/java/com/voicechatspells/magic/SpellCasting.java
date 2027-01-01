@@ -14,6 +14,10 @@ public final class SpellCasting {
 	}
 
 	public static void handleCastRequest(ServerPlayer player, Spell spell, boolean shouted) {
+		handleCastRequest(player, spell, shouted, "");
+	}
+
+	public static void handleCastRequest(ServerPlayer player, Spell spell, boolean shouted, String variant) {
 		if (player.isSpectator() || !player.isAlive()) {
 			return;
 		}
@@ -36,11 +40,11 @@ public final class SpellCasting {
 			actionBar(player, Component.translatable("message.voicechat_spells.cooldown", spell.displayName(),
 					String.format("%.1f", magic.getCooldown(spell) / 20.0F)).withStyle(ChatFormatting.GRAY));
 		} else {
-			cast(player, magic, spell, shouted);
+			cast(player, magic, spell, shouted, variant);
 		}
 	}
 
-	private static void cast(ServerPlayer player, PlayerMagic magic, Spell spell, boolean shouted) {
+	private static void cast(ServerPlayer player, PlayerMagic magic, Spell spell, boolean shouted, String variant) {
 		float power = shouted ? (float)Config.get().shoutPowerMultiplier : 1.0F;
 		int base = magic.manaCost(spell);
 		int cost = shouted ? (int)Math.ceil(base * Config.get().shoutCostMultiplier) : base;
@@ -55,7 +59,7 @@ public final class SpellCasting {
 			sound(player, ModSounds.SPELL_FIZZLE);
 			return;
 		}
-		if (!SpellEffects.cast(spell, player, power)) {
+		if (!SpellEffects.cast(spell, player, power, variant)) {
 			sound(player, ModSounds.SPELL_FIZZLE);
 			return;
 		}

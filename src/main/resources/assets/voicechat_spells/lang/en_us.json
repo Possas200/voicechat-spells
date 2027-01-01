@@ -82,7 +82,7 @@
   "spell.voicechat_spells.venom_cloud.desc": "A lingering cloud of poison and slowness bursts where you look, for 10 seconds. It spares you and your friends.",
   "spell.voicechat_spells.venom_cloud.hint": "Acquired Taste - Eat a pufferfish. Yes, really.",
   "spell.voicechat_spells.polymorph": "Polymorph",
-  "spell.voicechat_spells.polymorph.desc": "Turns the creature you look at into a harmless chicken for 20 seconds. If the chicken dies... it stays dead.",
+  "spell.voicechat_spells.polymorph.desc": "Transforms the passive creature you target into a cow, pig, sheep, horse or chicken for 20 seconds. Say “transform into a cow/pig/sheep/horse/chicken” to choose the form. Hostile and neutral mobs cannot be targeted.",
   "spell.voicechat_spells.polymorph.hint": "Shepherd - Breed 10 animals.",
   "spell.voicechat_spells.tidal_blessing": "Tidal Blessing",
   "spell.voicechat_spells.tidal_blessing.desc": "The ocean adopts you: Water Breathing, Dolphin's Grace and Night Vision for 60 seconds.",

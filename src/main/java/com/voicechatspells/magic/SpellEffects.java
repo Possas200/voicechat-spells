@@ -83,6 +83,10 @@ public final class SpellEffects {
    }
 
    public static boolean cast(Spell spell, ServerPlayer player, float power) {
+      return cast(spell, player, power, "");
+   }
+
+   public static boolean cast(Spell spell, ServerPlayer player, float power, String variant) {
       return switch (spell) {
          case MAGIC_MISSILE -> magicMissile(player, power);
          case FEATHER_FALL -> featherFall(player, power);
@@ -93,7 +97,7 @@ public final class SpellEffects {
          case MEND -> mend(player, power);
          case VENOM_CLOUD -> venomCloud(player, power);
          case GUST -> gust(player, power);
-         case POLYMORPH -> polymorph(player, power);
+         case POLYMORPH -> polymorph(player, power, variant);
          case FROST_NOVA -> frostNova(player, power);
          case CALL_THE_PACK -> callThePack(player, power);
          case TIDAL_BLESSING -> tidalBlessing(player, power);
@@ -638,9 +642,10 @@ public final class SpellEffects {
       }
    }
 
-   private static boolean polymorph(ServerPlayer player, float power) {
+   private static boolean polymorph(ServerPlayer player, float power, String variant) {
       ServerLevel level = player.level();
       Mob target = Homing.aim(player, 32.0, Mob.class, e -> !(e instanceof Chicken)
+            && !(e instanceof Enemy) && !(e instanceof NeutralMob)
             && !e.getType().builtInRegistryHolder().is(ConventionalEntityTypeTags.BOSSES)
             && !e.entityTags().contains("voicechat_spells_polymorph")
             && e.getMaxHealth() <= 100.0F);
@@ -651,19 +656,25 @@ public final class SpellEffects {
          target.ejectPassengers();
          target.stopRiding();
          TagValueOutput original = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-         Chicken chicken = (Chicken)EntityTypes.CHICKEN.create(level, EntitySpawnReason.MOB_SUMMONED);
-         if (chicken != null && target.save(original)) {
-            chicken.snapTo(target.getX(), target.getY(), target.getZ(), target.getYRot(), target.getXRot());
-            chicken.setCustomName(Component.translatable("entity.voicechat_spells.polymorphed", target.getName()).withStyle(ChatFormatting.YELLOW));
-            chicken.setPersistenceRequired();
-            chicken.addTag("voicechat_spells_polymorph");
-            SpellData.of(chicken).put("voicechat_spells_original", original.buildResult());
-            SpellData.of(chicken).putString("voicechat_spells_type", BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString());
-            SpellData.of(chicken).putLong("voicechat_spells_polymorph_until", level.getGameTime() + (long)(400.0F * power));
+         Mob transformed = switch (variant) {
+            case "cow" -> EntityTypes.COW.create(level, EntitySpawnReason.MOB_SUMMONED);
+            case "pig" -> EntityTypes.PIG.create(level, EntitySpawnReason.MOB_SUMMONED);
+            case "sheep" -> EntityTypes.SHEEP.create(level, EntitySpawnReason.MOB_SUMMONED);
+            case "horse" -> EntityTypes.HORSE.create(level, EntitySpawnReason.MOB_SUMMONED);
+            default -> EntityTypes.CHICKEN.create(level, EntitySpawnReason.MOB_SUMMONED);
+         };
+         if (transformed != null && target.save(original)) {
+            transformed.snapTo(target.getX(), target.getY(), target.getZ(), target.getYRot(), target.getXRot());
+            transformed.setCustomName(Component.translatable("entity.voicechat_spells.polymorphed", target.getName()).withStyle(ChatFormatting.YELLOW));
+            transformed.setPersistenceRequired();
+            transformed.addTag("voicechat_spells_polymorph");
+            SpellData.of(transformed).put("voicechat_spells_original", original.buildResult());
+            SpellData.of(transformed).putString("voicechat_spells_type", BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString());
+            SpellData.of(transformed).putLong("voicechat_spells_polymorph_until", level.getGameTime() + (long)(400.0F * power));
             target.discard();
-            level.addFreshEntity(chicken);
-            MagicEvents.track(chicken);
-            SpellFx.send(level, SpellFx.Kind.POLYMORPH, chicken.position(), wandTip(player), power, 0, player);
+            level.addFreshEntity(transformed);
+            MagicEvents.track(transformed);
+            SpellFx.send(level, SpellFx.Kind.POLYMORPH, transformed.position(), wandTip(player), power, 0, player);
             return true;
          } else {
             return false;

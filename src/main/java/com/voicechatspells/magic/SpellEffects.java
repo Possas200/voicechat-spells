@@ -913,7 +913,7 @@ public final class SpellEffects {
       )) {
          AABB box = target.getBoundingBox().inflate(0.8);
          if (box.contains(eye) || !box.clip(eye, end).isEmpty()) {
-            hurt(target, player.damageSources().sonicBoom(player), 10.0F * power);
+            hurt(target, player.damageSources().sonicBoom(player), 30.0F * power);
             double resistance = 1.0 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
             target.push(look.x * 2.0 * resistance, 0.4 * resistance, look.z * 2.0 * resistance);
             sync(target);

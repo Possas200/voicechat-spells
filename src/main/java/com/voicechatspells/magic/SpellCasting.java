@@ -64,7 +64,9 @@ public final class SpellCasting {
 		if (!free) {
 			magic.spendMana(spell.isArchmagic() ? (int)Math.ceil(magic.getMana()) : cost);
 		}
-		magic.setCooldown(spell, magic.cooldownTicks(spell));
+		if (magic.cooldownTicks(spell) > 0) {
+			magic.setCooldown(spell, magic.cooldownTicks(spell));
+		}
 		actionBar(player, shouted
 				? Component.translatable("message.voicechat_spells.cast_empowered", spell.displayName())
 						.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)

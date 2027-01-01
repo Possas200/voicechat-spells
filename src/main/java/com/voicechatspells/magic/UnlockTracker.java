@@ -197,6 +197,11 @@ final class UnlockTracker {
 		}
 	}
 
+	private static boolean isOre(BlockState state) {
+		String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+		return path.endsWith("_ore") || path.equals("ancient_debris");
+	}
+
 	private static boolean advancement(ServerPlayer player, String path) {
 		AdvancementHolder holder = player.level().getServer().getAdvancements().get(Identifier.withDefaultNamespace(path));
 		return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();

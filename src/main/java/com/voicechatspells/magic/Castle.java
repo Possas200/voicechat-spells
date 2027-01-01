@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Ergue um castelo de 33 x 33: muralha com ameias, quatro torres, uma cerejeira no patio e uma torre
@@ -56,17 +57,13 @@ final class Castle {
 			return false;
 		}
 		castle.design();
-		SpellFx.grand(level, castle.at(0, 0, DEPTH / 2), Spell.ROYAL_CASTLE.color(), 24.0F, 240);
+		SpellFx.grand(level, Vec3.atCenterOf(castle.at(0, 0, DEPTH / 2)), Spell.ROYAL_CASTLE.color(), 24.0F, 240);
 		castle.place();
 		return true;
 	}
 
 	private BlockPos at(int s, int y, int d) {
 		return origin.relative(right, s).relative(forward, d).above(y);
-	}
-
-	private net.minecraft.world.phys.Vec3 at(int s, int y, double d) {
-		return net.minecraft.world.phys.Vec3.atCenterOf(at(s, y, (int)d));
 	}
 
 	/** Recusa se houver construcoes (ou baus) no local, para nunca destruir o trabalho de ninguem. */

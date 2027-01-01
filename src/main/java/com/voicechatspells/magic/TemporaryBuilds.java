@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -91,7 +92,9 @@ public final class TemporaryBuilds {
 				continue;
 			}
 			// Se o jogador trocou o bloco por outro, fica o dele.
-			if (level.getBlockState(change.pos()).is(change.placed().getBlock())) {
+			BlockState now = level.getBlockState(change.pos());
+			// A relva tapada por um muro passa a terra sozinha: continua a ser nossa.
+			if (now.is(change.placed().getBlock()) || now.is(Blocks.DIRT) && change.placed().is(Blocks.GRASS_BLOCK)) {
 				level.setBlock(change.pos(), change.before(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 		}

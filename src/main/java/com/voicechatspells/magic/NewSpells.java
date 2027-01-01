@@ -111,16 +111,15 @@ final class NewSpells {
 		timeMoving = true;
 		// O ceu avanca aos poucos (arranca e trava suavemente) ate a hora pedida.
 		ServerScheduler.add(new ServerScheduler.Task() {
+			private final long start = level.getDefaultClockTime();
 			private int ticks;
-			private long moved;
 
 			@Override
 			public boolean tick() {
 				double t = (double)++this.ticks / TIME_TICKS;
-				long goal = Math.round(delta * t * t * (3.0 - 2.0 * t));
-				// O relogio ja anda um tick por si.
-				long step = goal - this.moved - 1;
-				this.moved = goal;
+				long wanted = this.start + Math.round(delta * t * t * (3.0 - 2.0 * t));
+				// Conta com o que o relogio ja andou sozinho (ou nao, se o ciclo estiver parado).
+				long step = wanted - level.getDefaultClockTime();
 				if (step > 0) {
 					server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time add " + step);
 				}

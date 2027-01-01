@@ -40,7 +40,7 @@ final class MiningSpells {
          BlockState s=level.getBlockState(pos);
          String path=BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
          return s.getBlock()==first.getBlock() && (path.endsWith("_ore") || path.equals("ancient_debris") || (arch && path.equals("obsidian")));
-      },12,12,12,arch?128:32);
+      },25,12,25,arch?128:32);
       if(vein==null) return refuse(p,"message.voicechat_spells.vein_too_large");
       int broken=0;
       for(BlockPos pos:vein) if(canBreak(p,level,pos) && level.destroyBlock(pos,true,p)) broken++;
@@ -52,8 +52,8 @@ final class MiningSpells {
       if(!p.mayBuild()) return refuse(p,"message.voicechat_spells.no_build");
       ServerLevel level=p.level(); BlockPos origin=target(p);
       if(origin==null || !level.getBlockState(origin).is(BlockTags.LOGS)) return refuse(p,"message.voicechat_spells.no_log_target");
-      int radius=arch?12:5;
-      List<BlockPos> logs=connected(level,origin,pos->level.getBlockState(pos).is(BlockTags.LOGS),radius,32,radius,arch?1024:256);
+      int width=arch?25:10;
+      List<BlockPos> logs=connected(level,origin,pos->level.getBlockState(pos).is(BlockTags.LOGS),width,32,width,arch?1024:256);
       if(logs==null) return refuse(p,"message.voicechat_spells.tree_too_large");
       int broken=0;
       for(BlockPos pos:logs) if(canBreak(p,level,pos) && level.destroyBlock(pos,true,p)) broken++;
@@ -66,7 +66,9 @@ final class MiningSpells {
       return level.hasChunkAt(pos) && !s.isAir() && !s.hasBlockEntity() && level.mayInteract(p,pos);
    }
    private static List<BlockPos> connected(ServerLevel level,BlockPos origin,java.util.function.Predicate<BlockPos> matches,
-         int xr,int yr,int zr,int cap) {
+         int widthX,int yr,int widthZ,int cap) {
+      int minX=origin.getX()-widthX/2, maxX=minX+widthX-1;
+      int minZ=origin.getZ()-widthZ/2, maxZ=minZ+widthZ-1;
       ArrayDeque<BlockPos> queue=new ArrayDeque<>(); Set<BlockPos> seen=new HashSet<>(); List<BlockPos> out=new ArrayList<>();
       queue.add(origin); seen.add(origin);
       while(!queue.isEmpty()) {
@@ -75,7 +77,7 @@ final class MiningSpells {
          out.add(pos); if(out.size()>cap) return null;
          for(var d:net.minecraft.core.Direction.values()) {
             BlockPos next=pos.relative(d);
-            if(Math.abs(next.getX()-origin.getX())>xr || Math.abs(next.getY()-origin.getY())>yr || Math.abs(next.getZ()-origin.getZ())>zr) continue;
+            if(next.getX()<minX || next.getX()>maxX || Math.abs(next.getY()-origin.getY())>yr || next.getZ()<minZ || next.getZ()>maxZ) continue;
             if(seen.add(next)) queue.addLast(next);
          }
       }

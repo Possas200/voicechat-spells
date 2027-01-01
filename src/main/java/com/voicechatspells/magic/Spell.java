@@ -16,7 +16,7 @@ public enum Spell {
    MEND("mend", "mend my wounds", 25, 240),
    VENOM_CLOUD("venom_cloud", "poison cloud", 35, 300),
    GUST("gust", "gust of wind", 20, 80),
-   POLYMORPH("polymorph", "you are a chicken", 45, 500, "animals_bred", 10, 1),
+   POLYMORPH("polymorph", "you are a chicken", new String[]{"you are a chicken", "transform into a cow", "transform into a pig", "transform into a sheep", "transform into a horse", "transform into a chicken"}, 45, 500, "animals_bred", 10, 1),
    FROST_NOVA("frost_nova", "frost nova", 30, 200),
    CALL_THE_PACK("call_the_pack", "call the pack", 60, 1200, "wolves_tamed", 3, 1),
    TIDAL_BLESSING("tidal_blessing", "breath of the sea", 25, 1200),

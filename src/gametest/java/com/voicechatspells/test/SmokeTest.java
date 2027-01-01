@@ -190,6 +190,14 @@ public class SmokeTest implements FabricClientGameTest {
 		return world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(x, y, z)).isAir());
 	}
 
+	private static boolean at(TestSingleplayerContext world, double x, double z) {
+		return world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			LoggerFactory.getLogger("spelltest").info("AT {}", player.position());
+			return Math.abs(player.getX() - x) < 0.3 && Math.abs(player.getZ() - z) < 0.3;
+		});
+	}
+
 	private static float health(TestSingleplayerContext world, int x, int z) {
 		return world.getServer().computeOnServer(server -> server.overworld()
 				.getEntitiesOfClass(LivingEntity.class, new AABB(x - 6, -63, z - 6, x + 6, -40, z + 6), e -> !(e instanceof ServerPlayer))
@@ -366,9 +374,24 @@ public class SmokeTest implements FabricClientGameTest {
 		cast(context, world, Spell.TWIN_GATES);
 		context.waitTicks(20);
 		run(world, "tp @p 200.5 -60 200.5 0 0");
-		context.waitTicks(30);
-		log("twin_gates", world.getServer().computeOnServer(server -> player(server).getX() > 225.0));
+		context.waitTicks(100);
+		// Chega 2 blocos a frente do portal B e fica la: nada de saltar de um para o outro.
+		log("twin_gates", at(world, 230.5, 202.5));
 		context.takeScreenshot("portal");
+		// Voltar a entrar no portal B leva ate 2 blocos a frente do A.
+		run(world, "tp @p 230.5 -60 200.5 0 0");
+		context.waitTicks(100);
+		log("gate_return", at(world, 200.5, 202.5));
+		// Saida tapada: fica no sitio livre mais perto, sem ficar dentro de blocos.
+		run(world, "fill 229 -60 202 231 -58 202 minecraft:stone", "tp @p 200.5 -60 200.5 0 0");
+		context.waitTicks(100);
+		log("gate_blocked_exit", world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			double distance = player.position().distanceTo(new net.minecraft.world.phys.Vec3(230.5, -60, 200.5));
+			LoggerFactory.getLogger("spelltest").info("BLOCKED exit {}", player.position());
+			return distance > 0.9 && distance <= 2.1 && server.overworld().noCollision(player) && player.getZ() < 202.0;
+		}));
+		run(world, "fill 229 -60 202 231 -58 202 minecraft:air");
 
 		// Escada ate a superficie, debaixo de um tecto.
 		run(world, "tp @p 300.5 -60 300.5 0 0", "fill 297 -52 297 303 -52 303 minecraft:stone");

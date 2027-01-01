@@ -129,7 +129,7 @@ final class Archmagic {
 						level.addFreshEntity(bolt);
 					}
 					SpellFx.impact(level, target.getBoundingBox().getCenter(), Spell.JUDGEMENT.color());
-					SpellEffects.strike(player, target, 20.0F * power);
+					SpellEffects.strike(player, target, 90.0F * power);
 				}
 			});
 		}
@@ -204,7 +204,7 @@ final class Archmagic {
 			for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(9),
 					e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !SpellEffects.isAlly(player, e))) {
 				if (target.getBoundingBox().inflate(7.0).clip(eye, end).isPresent()) {
-					SpellEffects.strike(player, target, 60.0F * power);
+					SpellEffects.strike(player, target, 335.0F * power);
 				}
 			}
 			for (double d = 2; d < 240; d += 2.5) {

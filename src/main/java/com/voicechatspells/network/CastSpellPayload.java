@@ -12,12 +12,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-public record CastSpellPayload(int spell, boolean shouted) implements CustomPacketPayload {
+public record CastSpellPayload(int spell, boolean shouted, String variant) implements CustomPacketPayload {
 	public static final CustomPacketPayload.Type<CastSpellPayload> TYPE =
 			new CustomPacketPayload.Type<>(VoicechatSpells.id("cast_spell"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, CastSpellPayload> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, CastSpellPayload::spell,
 			ByteBufCodecs.BOOL, CastSpellPayload::shouted,
+			ByteBufCodecs.STRING_UTF8, CastSpellPayload::variant,
 			CastSpellPayload::new);
 
 	@Override
@@ -34,7 +35,7 @@ public record CastSpellPayload(int spell, boolean shouted) implements CustomPack
 		ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
 			Spell spell = Spell.byOrdinal(payload.spell());
 			if (spell != null) {
-				SpellCasting.handleCastRequest(context.player(), spell, payload.shouted());
+				SpellCasting.handleCastRequest(context.player(), spell, payload.shouted(), payload.variant());
 			}
 		});
 	}

@@ -343,5 +343,26 @@
   "screen.voicechat_spells.no_routes": "Create a route, then click A or B while standing on the spot to mark it. A marked spot never changes.",
   "screen.voicechat_spells.trip": "Your trip",
   "screen.voicechat_spells.trip_help": "Click two coloured points, from any routes. With only one picked, it is the destination.",
-  "message.voicechat_spells.castle_blocked": "The ground here is not clear: something was built in the way."
+  "message.voicechat_spells.castle_blocked": "The ground here is not clear: something was built in the way.",
+
+  "spell.voicechat_spells.vein_mining": "Vein Mining",
+  "spell.voicechat_spells.vein_mining.desc": "Breaks the connected vein of the ore block you look at. Ordinary stone, dirt and other terrain are never included.",
+  "spell.voicechat_spells.vein_mining.hint": "Prospector: mine 32 ore blocks after awakening.",
+  "spell.voicechat_spells.tree_felling": "Tree Felling",
+  "spell.voicechat_spells.tree_felling.desc": "Fells connected logs in a 10×10 horizontal area around the targeted trunk. Leaves are left to decay naturally.",
+  "spell.voicechat_spells.tree_felling.hint": "Lumberjack: fell 32 logs after awakening.",
+  "spell.voicechat_spells.archmagic_vein_mining": "Archmagic: Deep Vein",
+  "spell.voicechat_spells.archmagic_vein_mining.desc": "A greater mining spell that clears larger connected ore veins, including obsidian and Ancient Debris.",
+  "spell.voicechat_spells.archmagic_vein_mining.hint": "Obtain Ancient Debris in the Nether and learn Vein Mining.",
+  "spell.voicechat_spells.archmagic_tree_felling": "Archmagic: Forest Fall",
+  "spell.voicechat_spells.archmagic_tree_felling.desc": "Fells connected logs across a 25×25 horizontal area. Leaves are left to decay naturally.",
+  "spell.voicechat_spells.archmagic_tree_felling.hint": "Obtain Ancient Debris in the Nether and learn Tree Felling.",
+  "message.voicechat_spells.no_mining_target": "Look directly at a block to mine.",
+  "message.voicechat_spells.no_ore_target": "That block is not a mineable ore vein.",
+  "message.voicechat_spells.no_log_target": "Look directly at a tree trunk.",
+  "message.voicechat_spells.vein_too_large": "This vein is too large to mine safely.",
+  "message.voicechat_spells.tree_too_large": "This connected log structure is too large to fell safely.",
+  "message.voicechat_spells.vein_mined": "Mined %s connected ore blocks.",
+  "message.voicechat_spells.logs_felled": "Felled %s logs."
+
 }

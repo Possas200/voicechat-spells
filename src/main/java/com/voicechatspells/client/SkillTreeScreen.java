@@ -42,7 +42,8 @@ public class SkillTreeScreen extends Screen {
 				+ "strength=netherite_sword night_sight=golden_carrot cleanse=milk_bucket grand_teleport=compass twin_gates=crying_obsidian "
 				+ "one_way_gate=ender_eye daybreak=sunflower nightfall=ink_sac apocalypse=dragon_head judgement=trident "
 				+ "absolute_zero=blue_ice black_hole=obsidian excalibur=golden_sword sanctuary=totem_of_undying chronos=nether_star "
-				+ "royal_castle=chiseled_stone_bricks").split(" ");
+				+ "royal_castle=chiseled_stone_bricks vein_mining=diamond_ore tree_felling=iron_axe "
+				+ "archmagic_vein_mining=ancient_debris archmagic_tree_felling=netherite_axe").split(" ");
 		for (String entry : icons) {
 			String[] pair = entry.split("=");
 			Spell spell = Spell.byId(pair[0]);

@@ -1,0 +1,84 @@
+package com.voicechatspells.magic;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+final class MiningSpells {
+   private MiningSpells() {}
+   private static boolean refuse(ServerPlayer p, String key) {
+      SpellCasting.actionBar(p, Component.translatable(key).withStyle(ChatFormatting.GRAY));
+      return false;
+   }
+   private static BlockPos target(ServerPlayer p) {
+      var eye=p.getEyePosition();
+      var hit=p.level().clip(new ClipContext(eye, eye.add(p.getLookAngle().scale(24.0)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+      return hit.getType()==HitResult.Type.BLOCK && hit instanceof BlockHitResult b ? b.getBlockPos().immutable() : null;
+   }
+   static boolean veinMining(ServerPlayer p, boolean arch) {
+      if(!p.mayBuild()) return refuse(p,"message.voicechat_spells.no_build");
+      ServerLevel level=p.level(); BlockPos origin=target(p);
+      if(origin==null) return refuse(p,"message.voicechat_spells.no_mining_target");
+      BlockState first=level.getBlockState(origin);
+      String id=BuiltInRegistries.BLOCK.getKey(first.getBlock()).getPath();
+      if(!(id.endsWith("_ore") || id.equals("ancient_debris") || (arch && id.equals("obsidian"))))
+         return refuse(p,"message.voicechat_spells.no_ore_target");
+      List<BlockPos> vein=connected(level,origin,pos->{
+         BlockState s=level.getBlockState(pos);
+         String path=BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+         return s.getBlock()==first.getBlock() && (path.endsWith("_ore") || path.equals("ancient_debris") || (arch && path.equals("obsidian")));
+      },12,12,12,arch?128:32);
+      if(vein==null) return refuse(p,"message.voicechat_spells.vein_too_large");
+      int broken=0;
+      for(BlockPos pos:vein) if(canBreak(p,level,pos) && level.destroyBlock(pos,true,p)) broken++;
+      if(broken==0) return refuse(p,"message.voicechat_spells.no_ore_target");
+      SpellCasting.actionBar(p,Component.translatable("message.voicechat_spells.vein_mined",broken).withStyle(ChatFormatting.GOLD));
+      return true;
+   }
+   static boolean treeFelling(ServerPlayer p, boolean arch) {
+      if(!p.mayBuild()) return refuse(p,"message.voicechat_spells.no_build");
+      ServerLevel level=p.level(); BlockPos origin=target(p);
+      if(origin==null || !level.getBlockState(origin).is(BlockTags.LOGS)) return refuse(p,"message.voicechat_spells.no_log_target");
+      int radius=arch?12:5;
+      List<BlockPos> logs=connected(level,origin,pos->level.getBlockState(pos).is(BlockTags.LOGS),radius,32,radius,arch?1024:256);
+      if(logs==null) return refuse(p,"message.voicechat_spells.tree_too_large");
+      int broken=0;
+      for(BlockPos pos:logs) if(canBreak(p,level,pos) && level.destroyBlock(pos,true,p)) broken++;
+      if(broken==0) return refuse(p,"message.voicechat_spells.no_log_target");
+      SpellCasting.actionBar(p,Component.translatable("message.voicechat_spells.logs_felled",broken).withStyle(ChatFormatting.GREEN));
+      return true;
+   }
+   private static boolean canBreak(ServerPlayer p,ServerLevel level,BlockPos pos) {
+      BlockState s=level.getBlockState(pos);
+      return level.hasChunkAt(pos) && !s.isAir() && !s.hasBlockEntity() && level.mayInteract(p,pos);
+   }
+   private static List<BlockPos> connected(ServerLevel level,BlockPos origin,java.util.function.Predicate<BlockPos> matches,
+         int xr,int yr,int zr,int cap) {
+      ArrayDeque<BlockPos> queue=new ArrayDeque<>(); Set<BlockPos> seen=new HashSet<>(); List<BlockPos> out=new ArrayList<>();
+      queue.add(origin); seen.add(origin);
+      while(!queue.isEmpty()) {
+         BlockPos pos=queue.removeFirst();
+         if(!level.hasChunkAt(pos) || !matches.test(pos)) continue;
+         out.add(pos); if(out.size()>cap) return null;
+         for(var d:net.minecraft.core.Direction.values()) {
+            BlockPos next=pos.relative(d);
+            if(Math.abs(next.getX()-origin.getX())>xr || Math.abs(next.getY()-origin.getY())>yr || Math.abs(next.getZ()-origin.getZ())>zr) continue;
+            if(seen.add(next)) queue.addLast(next);
+         }
+      }
+      return out;
+   }
+}

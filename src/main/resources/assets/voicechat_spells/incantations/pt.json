@@ -27,7 +27,12 @@
   "rajada de vento"
  ],
  "polymorph": [
-  "és uma galinha"
+  "és uma galinha",
+  "transforma em vaca",
+  "transforma em porco",
+  "transforma em ovelha",
+  "transforma em cavalo",
+  "transforma em galinha"
  ],
  "frost_nova": [
   "explosão de gelo"

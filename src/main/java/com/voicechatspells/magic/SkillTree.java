@@ -43,6 +43,10 @@ public final class SkillTree {
 				return TIME_STOP;
 			case ROYAL_CASTLE:
 				return ARCANE_SHELTER;
+			case ARCHMAGIC_VEIN_MINING:
+				return VEIN_MINING;
+			case ARCHMAGIC_TREE_FELLING:
+				return TREE_FELLING;
 			default:
 				for (Branch branch : BRANCHES) {
 					int index = branch.spells().indexOf(spell);

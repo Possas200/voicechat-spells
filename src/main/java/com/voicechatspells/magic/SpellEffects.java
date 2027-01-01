@@ -133,6 +133,10 @@ public final class SpellEffects {
          case GRAND_TELEPORT -> Portals.grandTeleport(player, power);
          case TWIN_GATES -> Portals.twinGates(player, power);
          case ONE_WAY_GATE -> Portals.oneWay(player, power);
+         case VEIN_MINING -> MiningSpells.veinMining(player, false);
+         case TREE_FELLING -> MiningSpells.treeFelling(player, false);
+         case ARCHMAGIC_VEIN_MINING -> MiningSpells.veinMining(player, true);
+         case ARCHMAGIC_TREE_FELLING -> MiningSpells.treeFelling(player, true);
          case APOCALYPSE -> Archmagic.apocalypse(player, power);
          case JUDGEMENT -> Archmagic.judgement(player, power);
          case ABSOLUTE_ZERO -> Archmagic.absoluteZero(player, power);

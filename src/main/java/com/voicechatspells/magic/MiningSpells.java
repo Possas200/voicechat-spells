@@ -53,7 +53,7 @@ final class MiningSpells {
       ServerLevel level=p.level(); BlockPos origin=target(p);
       if(origin==null || !level.getBlockState(origin).is(BlockTags.LOGS)) return refuse(p,"message.voicechat_spells.no_log_target");
       int width=arch?25:10;
-      List<BlockPos> logs=connected(level,origin,pos->level.getBlockState(pos).is(BlockTags.LOGS),width,32,width,arch?1024:256);
+      List<BlockPos> logs=connected(level,origin,pos->{ BlockState state=level.getBlockState(pos); return state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES); },width,32,width,arch?4096:1024);
       if(logs==null) return refuse(p,"message.voicechat_spells.tree_too_large");
       int broken=0;
       for(BlockPos pos:logs) if(canBreak(p,level,pos) && level.destroyBlock(pos,true,p)) broken++;
@@ -75,8 +75,9 @@ final class MiningSpells {
          BlockPos pos=queue.removeFirst();
          if(!level.hasChunkAt(pos) || !matches.test(pos)) continue;
          out.add(pos); if(out.size()>cap) return null;
-         for(var d:net.minecraft.core.Direction.values()) {
-            BlockPos next=pos.relative(d);
+         for(int dx=-1;dx<=1;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-1;dz<=1;dz++) {
+            if(dx==0 && dy==0 && dz==0) continue;
+            BlockPos next=pos.offset(dx,dy,dz);
             if(next.getX()<minX || next.getX()>maxX || Math.abs(next.getY()-origin.getY())>yr || next.getZ()<minZ || next.getZ()>maxZ) continue;
             if(seen.add(next)) queue.addLast(next);
          }

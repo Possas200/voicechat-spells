@@ -72,6 +72,21 @@ public final class SpellMatcher {
 		return phrases.toString();
 	}
 
+	/** Tipo passivo pedido na frase de Polymorph; por omissao continua a ser galinha. */
+	public static String polymorphType(String text, String language) {
+		String heard = normalize(text, language);
+		String[][] choices = switch (language) {
+			case "en" -> new String[][] {{"cow", "cow"}, {"pig", "pig"}, {"sheep", "sheep"}, {"horse", "horse"}, {"chicken", "chicken"}};
+			case "es" -> new String[][] {{"vaca", "cow"}, {"cerdo", "pig"}, {"oveja", "sheep"}, {"caballo", "horse"}, {"gallina", "chicken"}};
+			default -> new String[][] {{"vaca", "cow"}, {"porco", "pig"}, {"ovelha", "sheep"}, {"cavalo", "horse"}, {"galinha", "chicken"}};
+		};
+		for (String[] choice : choices) {
+			String word = normalize(choice[0], language);
+			if (heard.contains(word)) return choice[1];
+		}
+		return "chicken";
+	}
+
 	@Nullable
 	public static Spell match(String text, String language) {
 		String heard = normalize(text, language);

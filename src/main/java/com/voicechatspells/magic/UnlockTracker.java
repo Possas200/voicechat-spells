@@ -6,6 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -142,6 +144,21 @@ final class UnlockTracker {
 				player.getBoundingBox().inflate(32.0), wolf -> wolf.isOwnedBy(player) && !wolf.entityTags().contains("voicechat_spells_spirit"))
 				.size() >= 3) {
 			unlock(player, Spell.CALL_THE_PACK);
+		}
+		int oresMined = 0;
+		int logsMined = 0;
+		for (var block : BuiltInRegistries.BLOCK) {
+			int mined = stats.getValue(Stats.BLOCK_MINED.get(block));
+			if (mined == 0) continue;
+			BlockState defaultState = block.defaultBlockState();
+			if (isOre(defaultState)) oresMined += mined;
+			if (defaultState.is(BlockTags.LOGS)) logsMined += mined;
+		}
+		fromStat(player, magic, Spell.VEIN_MINING, oresMined);
+		fromStat(player, magic, Spell.TREE_FELLING, logsMined);
+		if (stats.getValue(Stats.BLOCK_MINED.get(Blocks.ANCIENT_DEBRIS)) > 0) {
+			unlock(player, Spell.ARCHMAGIC_VEIN_MINING);
+			unlock(player, Spell.ARCHMAGIC_TREE_FELLING);
 		}
 		fromStat(player, magic, Spell.STAIRWAY, stats.getValue(Stats.BLOCK_MINED.get(Blocks.STONE))
 				+ stats.getValue(Stats.BLOCK_MINED.get(Blocks.DEEPSLATE)));

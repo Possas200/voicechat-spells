@@ -27,7 +27,12 @@
   "ráfaga de viento"
  ],
  "polymorph": [
-  "eres una gallina"
+  "eres una gallina",
+  "transforma en vaca",
+  "transforma en cerdo",
+  "transforma en oveja",
+  "transforma en caballo",
+  "transforma en gallina"
  ],
  "frost_nova": [
   "explosión de hielo"

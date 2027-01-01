@@ -120,11 +120,11 @@ public class GrimoireScreen extends Screen {
 			int x = left + 4 + each.ordinal() * 71;
 			boolean open = each == tab;
 			int y = top - (open ? 23 : 20);
-			int color = each == Tab.ARCH ? (open ? 0xFFC0392B : 0xFF7A1F1F) : (open ? 0xFF8A3CB0 : 0xFF4E1C68);
+			int color = each == Tab.ARCH ? (open ? 0xFFC0392B : 0xFF7A1F1F) : (open ? 0xFF23808C : 0xFF0F4650);
 			graphics.fill(x, y, x + 68, top - 8, color);
-			graphics.fill(x, y, x + 68, y + 1, 0xFFD4AA46);
+			graphics.fill(x, y, x + 68, y + 1, 0xFFC9D2DC);
 			graphics.centeredText(this.font, Component.translatable("screen.voicechat_spells.tab." + each.name().toLowerCase()),
-					x + 34, y + 3, open ? 0xFFFFF0C0 : 0xFFCDB8E0);
+					x + 34, y + 3, open ? 0xFFFFF0C0 : 0xFFB8DCE0);
 			spots.add(new Spot(x, y, x + 68, top - 8, () -> show(each)));
 		}
 	}
@@ -135,10 +135,10 @@ public class GrimoireScreen extends Screen {
 		graphics.fill(left - 8, top + BOOK_HEIGHT + 10, left + BOOK_WIDTH + 18, top + BOOK_HEIGHT + 17, 0x50000000);
 		for (int row = 0; row < rows; row += 2) {
 			int flare = row * 10 / rows;
-			int shade = 0xFF000000 | mix(0x3A1454, 0x6E2C8C, row / (float)rows);
+			int shade = 0xFF000000 | mix(0x07262E, 0x17606B, row / (float)rows);
 			graphics.fill(left - 6 - flare, top - 8 + row, left + BOOK_WIDTH + 6 + flare, top - 6 + row, shade);
 		}
-		graphics.fill(left - 14, top + BOOK_HEIGHT + 8, left + BOOK_WIDTH + 14, top + BOOK_HEIGHT + 9, 0xFFD4AA46);
+		graphics.fill(left - 14, top + BOOK_HEIGHT + 8, left + BOOK_WIDTH + 14, top + BOOK_HEIGHT + 9, 0xFFC9D2DC);
 		for (int column = 0; column < BOOK_WIDTH; column += 2) {
 			float t = Math.abs(column + 1 - PAGE_WIDTH) / (float)PAGE_WIDTH;
 			int lift = (int)Math.round(6.0 * Math.sin(Math.PI * Math.sqrt(t)));
@@ -152,8 +152,8 @@ public class GrimoireScreen extends Screen {
 		}
 		for (int[] corner : new int[][] {{left - 9, top - 7}, {left + BOOK_WIDTH - 3, top - 7},
 				{left - 9, top + BOOK_HEIGHT - 3}, {left + BOOK_WIDTH - 3, top + BOOK_HEIGHT - 3}}) {
-			graphics.fill(corner[0], corner[1], corner[0] + 12, corner[1] + 12, 0xFFD4AA46);
-			graphics.fill(corner[0] + 3, corner[1] + 3, corner[0] + 9, corner[1] + 9, 0xFF56C8E8);
+			graphics.fill(corner[0], corner[1], corner[0] + 12, corner[1] + 12, 0xFFC9D2DC);
+			graphics.fill(corner[0] + 3, corner[1] + 3, corner[0] + 9, corner[1] + 9, 0xFFC0304A);
 		}
 	}
 
@@ -272,9 +272,9 @@ public class GrimoireScreen extends Screen {
 				Spell before = SkillTree.requirement(spell);
 				boolean open = !known && (before == null || magic.isUnlocked(before));
 				if (row > 0 && !branch.id().equals("arch")) {
-					graphics.fill(cx - 1, y - 4, cx + 1, y, known ? 0xFFD4AA46 : 0xFFB0A080);
+					graphics.fill(cx - 1, y - 4, cx + 1, y, known ? 0xFFC9D2DC : 0xFFB0A080);
 				}
-				int border = spell == selected ? 0xFFE0303F : known ? 0xFFD4AA46 : open ? 0xFF8A3CB0 : 0xFF9A8F78;
+				int border = spell == selected ? 0xFFE0303F : known ? 0xFFC9D2DC : open ? 0xFF8A3CB0 : 0xFF9A8F78;
 				graphics.fill(cx - 6, y - 1, cx + 6, y + 11, border);
 				graphics.fill(cx - 4, y + 1, cx + 4, y + 9, 0xFF000000 | (known ? spell.color() : open ? mix(spell.color(), 0x806850, 0.5F) : 0x6E6450));
 				spots.add(new Spot(cx - 8, y - 2, cx + 8, y + 12, () -> selected = spell));

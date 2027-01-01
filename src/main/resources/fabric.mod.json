@@ -2,7 +2,7 @@
 	"schemaVersion": 1,
 	"id": "voicechat_spells",
 	"version": "${version}",
-	"name": "Voicechat: Spells",
+	"name": "Arcanum Vocis",
 	"authors": ["RedSkeleton"],
 	"license": "All Rights Reserved",
 	"icon": "assets/voicechat_spells/icon.png",

@@ -282,13 +282,6 @@ public final class VoiceManager {
          this.levelDb = -80.0F;
          Thread.sleep(100L);
       }
-      if (line != null) {
-         closeQuietly(line);
-      }
-      if (recognizer != null) {
-         recognizer.close();
-      }
-      this.micWorking = false;
    }
 
    private void emit(String text, float peak) {

@@ -34,12 +34,12 @@ final class MiningSpells {
       if(origin==null) return refuse(p,"message.voicechat_spells.no_mining_target");
       BlockState first=level.getBlockState(origin);
       String id=BuiltInRegistries.BLOCK.getKey(first.getBlock()).getPath();
-      if(!(id.endsWith("_ore") || id.equals("ancient_debris") || (arch && id.equals("obsidian"))))
+      if(!(id.endsWith("_ore") || (arch && (id.equals("ancient_debris") || id.equals("obsidian")))))
          return refuse(p,"message.voicechat_spells.no_ore_target");
       List<BlockPos> vein=connected(level,origin,pos->{
          BlockState s=level.getBlockState(pos);
          String path=BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
-         return s.getBlock()==first.getBlock() && (path.endsWith("_ore") || path.equals("ancient_debris") || (arch && path.equals("obsidian")));
+         return s.getBlock()==first.getBlock() && (path.endsWith("_ore") || (arch && (path.equals("ancient_debris") || path.equals("obsidian"))));
       },25,12,25,arch?128:32);
       if(vein==null) return refuse(p,"message.voicechat_spells.vein_too_large");
       int broken=0;

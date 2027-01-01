@@ -76,6 +76,8 @@ public enum Spell {
    ONE_WAY_GATE("one_way_gate", "open a path", 50, 700, "pearls", 5, 1),
    DAYBREAK("daybreak", "let there be light", 60, 1200),
    NIGHTFALL("nightfall", "let the night fall", 60, 1200),
+   VEIN_MINING("vein_mining", "vein mining", 35, 600, "ore_blocks", 32, 1),
+   TREE_FELLING("tree_felling", "timber!", 35, 600, "tree_logs", 32, 1),
    APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 12000),
    JUDGEMENT("judgement", "judgement of heaven", 0, 12000),
    ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 12000),
@@ -83,7 +85,9 @@ public enum Spell {
    EXCALIBUR("excalibur", "excalibur", 0, 14000),
    SANCTUARY("sanctuary", "holy sanctuary", 0, 12000),
    CHRONOS("chronos", "stop the world", 0, 12000),
-   ROYAL_CASTLE("royal_castle", "build my castle", 0, 12000);
+   ROYAL_CASTLE("royal_castle", "build my castle", 0, 12000),
+   ARCHMAGIC_VEIN_MINING("archmagic_vein_mining", "deep vein", 0, 18000),
+   ARCHMAGIC_TREE_FELLING("archmagic_tree_felling", "forest fall", 0, 18000);
 
    private static final Spell[] VALUES = values();
    private final String id;
@@ -215,6 +219,10 @@ public enum Spell {
          case GRAND_TELEPORT -> 0x4FD8FF;
          case TWIN_GATES -> 0xB06CFF;
          case ONE_WAY_GATE -> 0xFF9A3C;
+         case VEIN_MINING -> 0xD6B45A;
+         case TREE_FELLING -> 0x5FAE52;
+         case ARCHMAGIC_VEIN_MINING -> 0xA56BFF;
+         case ARCHMAGIC_TREE_FELLING -> 0x54D6A0;
          case APOCALYPSE -> 0xFF3A20;
          case JUDGEMENT -> 0xFFE86A;
          case ABSOLUTE_ZERO -> 0xBFF4FF;

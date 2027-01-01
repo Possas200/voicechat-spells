@@ -6,8 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -145,20 +143,22 @@ final class UnlockTracker {
 				.size() >= 3) {
 			unlock(player, Spell.CALL_THE_PACK);
 		}
-		int oresMined = 0;
-		int logsMined = 0;
-		for (var block : BuiltInRegistries.BLOCK) {
-			int mined = stats.getValue(Stats.BLOCK_MINED.get(block));
-			if (mined == 0) continue;
-			BlockState defaultState = block.defaultBlockState();
-			if (isOre(defaultState)) oresMined += mined;
-			if (defaultState.is(BlockTags.LOGS)) logsMined += mined;
+		// Vein mine e um feitico inicial.
+		unlock(player, Spell.VEIN_MINING);
+		int logs = 0;
+		for (var block : List.of(Blocks.OAK_LOG, Blocks.SPRUCE_LOG, Blocks.BIRCH_LOG, Blocks.JUNGLE_LOG, Blocks.ACACIA_LOG,
+				Blocks.DARK_OAK_LOG, Blocks.CHERRY_LOG, Blocks.MANGROVE_LOG, Blocks.PALE_OAK_LOG)) {
+			logs += stats.getValue(Stats.BLOCK_MINED.get(block));
 		}
-		fromStat(player, magic, Spell.VEIN_MINING, oresMined);
-		fromStat(player, magic, Spell.TREE_FELLING, logsMined);
-		if (stats.getValue(Stats.BLOCK_MINED.get(Blocks.ANCIENT_DEBRIS)) > 0) {
+		fromStat(player, magic, Spell.TREE_FELLING, logs);
+		if (stats.getValue(Stats.BLOCK_MINED.get(Blocks.ANCIENT_DEBRIS)) >= 4) {
 			unlock(player, Spell.ARCHMAGIC_VEIN_MINING);
+		}
+		if (logs >= 256) {
 			unlock(player, Spell.ARCHMAGIC_TREE_FELLING);
+		}
+		if (stats.getValue(Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityTypes.ENDERMAN)) >= 50) {
+			unlock(player, Spell.SINGULARITY);
 		}
 		fromStat(player, magic, Spell.STAIRWAY, stats.getValue(Stats.BLOCK_MINED.get(Blocks.STONE))
 				+ stats.getValue(Stats.BLOCK_MINED.get(Blocks.DEEPSLATE)));
@@ -212,11 +212,6 @@ final class UnlockTracker {
 		if (advancement(player, "nether/create_full_beacon")) {
 			unlock(player, Spell.UNLIMITED_POWER);
 		}
-	}
-
-	private static boolean isOre(BlockState state) {
-		String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
-		return path.endsWith("_ore") || path.equals("ancient_debris");
 	}
 
 	private static boolean advancement(ServerPlayer player, String path) {

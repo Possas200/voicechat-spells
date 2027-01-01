@@ -1,7 +1,7 @@
 name: words
 on:
   push:
-    paths: ['src/main/resources/assets/voicechat_spells/incantations/**', 'tools/check_words.py', '.github/workflows/words.yml']
+    paths: ['src/main/java/com/voicechatspells/magic/Spell.java', 'tools/check_words.py', '.github/workflows/words.yml']
 jobs:
   vocabulary:
     runs-on: ubuntu-24.04

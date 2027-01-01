@@ -111,19 +111,18 @@ public final class VoiceManager {
 
    private void run() {
       while (true) {
-         String language = Config.get().language;
          this.status = VoiceManager.Status.STARTING;
          Model model = null;
          try {
-            Path modelDir = ModelManager.ensureModel(language, progress -> {
+            Path modelDir = ModelManager.ensureModel(progress -> {
                this.status = VoiceManager.Status.DOWNLOADING;
                this.downloadProgress = (float)progress;
             });
             this.status = VoiceManager.Status.LOADING;
             model = loadModel(modelDir);
             this.status = VoiceManager.Status.READY;
-            VoicechatSpells.LOGGER.info("[Voicechat: Spells] Speech recognition ready ({}). Microphones found: {}", language, listMicrophones());
-            this.captureLoop(model, language);
+            VoicechatSpells.LOGGER.info("[Voicechat: Spells] Speech recognition ready. Microphones found: {}", listMicrophones());
+            this.captureLoop(model);
          } catch (Throwable t) {
             this.fail("Voice recognition could not start", t);
          } finally {
@@ -131,14 +130,8 @@ public final class VoiceManager {
                model.close();
             }
          }
-         // Depois de um erro, so volta a tentar quando se escolhe outra lingua.
-         while (language.equals(Config.get().language)) {
-            try {
-               Thread.sleep(500L);
-            } catch (InterruptedException e) {
-               return;
-            }
-         }
+         // Depois de um erro nao volta a tentar ate reiniciar o jogo.
+         return;
       }
    }
 
@@ -162,8 +155,8 @@ public final class VoiceManager {
       this.status = VoiceManager.Status.ERROR;
    }
 
-   private void captureLoop(Model model, String language) throws InterruptedException {
-      String grammar = SpellMatcher.grammarJson(language);
+   private void captureLoop(Model model) throws InterruptedException {
+      String grammar = SpellMatcher.grammarJson();
       TargetDataLine line = null;
       Recognizer recognizer = null;
       byte[] chunk = new byte[0];
@@ -172,8 +165,8 @@ public final class VoiceManager {
       float peak = -80.0F;
       long nextMicAttempt = 0L;
 
-      while (language.equals(Config.get().language)) {
-         while (this.micActive && language.equals(Config.get().language)) {
+      while (true) {
+         while (this.micActive) {
             if (this.reopenRequested) {
                this.reopenRequested = false;
                if (line != null) {

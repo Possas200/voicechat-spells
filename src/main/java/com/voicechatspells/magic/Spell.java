@@ -76,17 +76,18 @@ public enum Spell {
    ONE_WAY_GATE("one_way_gate", "open a path", 50, 700, "pearls", 5, 1),
    DAYBREAK("daybreak", "let there be light", 60, 1200),
    NIGHTFALL("nightfall", "let the night fall", 60, 1200),
-   VEIN_MINING("vein_mining", "vein mining", 35, 0, "ore_blocks", 32, 1),
-   TREE_FELLING("tree_felling", "timber!", 35, 0, "tree_logs", 32, 1),
-   APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 12000),
-   JUDGEMENT("judgement", "judgement of heaven", 0, 12000),
-   ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 12000),
-   BLACK_HOLE("black_hole", "black hole", 0, 12000),
-   EXCALIBUR("excalibur", "excalibur", 0, 14000),
-   SANCTUARY("sanctuary", "holy sanctuary", 0, 12000),
-   CHRONOS("chronos", "stop the world", 0, 12000),
+   VEIN_MINING("vein_mining", "vein mine", new String[]{"vein mine", "vein mining"}, 15, 0, null, 0, 1),
+   TREE_FELLING("tree_felling", "fell the trees", 30, 0, "tree_logs", 32, 1),
+   BLACK_HOLE("black_hole", "black hole", 70, 900),
+   APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 2400),
+   JUDGEMENT("judgement", "judgement of heaven", 0, 2400),
+   ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 2400),
+   SINGULARITY("singularity", "supermassive black hole", 0, 2400),
+   EXCALIBUR("excalibur", "excalibur", 0, 2400),
+   SANCTUARY("sanctuary", "holy sanctuary", 0, 2400),
+   CHRONOS("chronos", "stop the world", 0, 2400),
    ROYAL_CASTLE("royal_castle", "build my castle", 0, 12000),
-   ARCHMAGIC_VEIN_MINING("archmagic_vein_mining", "deep vein", 0, 18000),
+   ARCHMAGIC_VEIN_MINING("archmagic_vein_mining", "deep veins", new String[]{"deep veins", "deep vein"}, 0, 2400, null, 0, 1),
    ARCHMAGIC_TREE_FELLING("archmagic_tree_felling", "forest fall", 0, 900);
 
    private static final Spell[] VALUES = values();
@@ -150,9 +151,10 @@ public enum Spell {
    }
 
    public int cooldownTicks() {
-      // Arquimagia e Kamehameha mantem o tempo completo; os restantes foram reduzidos.
-      double factor = this.isArchmagic() || this == KAMEHAMEHA ? (this == KAMEHAMEHA ? 0.6 : 1.0) : 0.6;
-      return (int)Math.round(this.baseCooldownTicks * factor * Config.get().cooldownMultiplier);
+      // Arquimagia mantem o tempo completo; os restantes foram reduzidos. Maximo 120 s, excepto o castelo.
+      double factor = this.isArchmagic() ? 1.0 : 0.6;
+      int ticks = (int)Math.round(this.baseCooldownTicks * factor * Config.get().cooldownMultiplier);
+      return this == ROYAL_CASTLE ? ticks : Math.min(2400, ticks);
    }
 
    @Nullable
@@ -223,6 +225,7 @@ public enum Spell {
          case TREE_FELLING -> 0x5FAE52;
          case ARCHMAGIC_VEIN_MINING -> 0xA56BFF;
          case ARCHMAGIC_TREE_FELLING -> 0x54D6A0;
+         case SINGULARITY -> 0xE040FF;
          case APOCALYPSE -> 0xFF3A20;
          case JUDGEMENT -> 0xFFE86A;
          case ABSOLUTE_ZERO -> 0xBFF4FF;

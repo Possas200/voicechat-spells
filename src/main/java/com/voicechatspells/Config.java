@@ -34,7 +34,7 @@ public final class Config {
 	public boolean shoutingEnabled = true;
 	public double shoutThresholdDb = -12.0;
 	public boolean autoDownloadModel = true;
-	public String language = "en";
+	public boolean impactFrames = true;
 	public String modelUrl = "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip";
 
 	public static Config get() {

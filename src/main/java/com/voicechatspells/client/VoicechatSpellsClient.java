@@ -51,6 +51,7 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 		VoiceManager.get().start();
 		MagicCircles.init();
 		VoiceHud.init();
+		ImpactFrames.init();
 		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
 	}
 
@@ -91,11 +92,11 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 		}
 		VoiceManager.Utterance utterance;
 		while ((utterance = voice.pollResult()) != null) {
-			Spell spell = SpellMatcher.match(utterance.text(), Config.get().language);
+			Spell spell = SpellMatcher.match(utterance.text());
 			if (spell != null) {
 				VoiceHud.heard(spell);
 				boolean shouted = Config.get().shoutingEnabled && utterance.peakDb() >= Config.get().shoutThresholdDb;
-				String polymorphType = spell == Spell.POLYMORPH ? SpellMatcher.polymorphType(utterance.text(), Config.get().language) : "";
+				String polymorphType = spell == Spell.POLYMORPH ? SpellMatcher.polymorphType(utterance.text()) : "";
 				ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), shouted, polymorphType));
 			} else if (!Config.get().openMic) {
 				overlay(client, Component.translatable("hud.voicechat_spells.not_understood").withStyle(ChatFormatting.GRAY));

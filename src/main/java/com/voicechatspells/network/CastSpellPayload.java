@@ -21,6 +21,10 @@ public record CastSpellPayload(int spell, boolean shouted, String variant) imple
 			ByteBufCodecs.STRING_UTF8, CastSpellPayload::variant,
 			CastSpellPayload::new);
 
+	public CastSpellPayload(int spell, boolean shouted) {
+		this(spell, shouted, "");
+	}
+
 	@Override
 	public CustomPacketPayload.Type<CastSpellPayload> type() {
 		return TYPE;
@@ -30,6 +34,7 @@ public record CastSpellPayload(int spell, boolean shouted, String variant) imple
 		PayloadTypeRegistry.serverboundPlay().register(TYPE, CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(GrimoirePayload.TYPE, GrimoirePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CircleFxPayload.TYPE, CircleFxPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(GrimoirePayload.TYPE,
 				(payload, context) -> GrimoireActions.handle(context.player(), payload.action(), payload.argument()));
 		ServerPlayNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {

@@ -118,6 +118,7 @@ final class Archmagic {
 				if (player.isRemoved() || player.level() != level) {
 					return;
 				}
+				SpellFx.impactFrame(player, Spell.JUDGEMENT.color());
 				for (LivingEntity target : around(player, player.position(), 128.0)) {
 					if (!SpellEffects.isFoe(player, target)) {
 						continue;
@@ -129,7 +130,7 @@ final class Archmagic {
 						level.addFreshEntity(bolt);
 					}
 					SpellFx.impact(level, target.getBoundingBox().getCenter(), Spell.JUDGEMENT.color());
-					SpellEffects.strike(player, target, 90.0F * power);
+					SpellEffects.rawStrike(player, target, 90.0F * power);
 				}
 			});
 		}
@@ -157,36 +158,71 @@ final class Archmagic {
 	}
 
 	static boolean blackHole(ServerPlayer player, float power) {
+		return voidSphere(player, power, Spell.BLACK_HOLE, new Void(64.0, 24.0, 4.0F, 3.0F * 3, 45.0F, 140));
+	}
+
+	/** A versao de arquimagia: muito maior, mais forte e com uma area enorme. */
+	static boolean singularity(ServerPlayer player, float power) {
+		return voidSphere(player, power, Spell.SINGULARITY, new Void(160.0, 80.0, 16.0F, 30.0F, 300.0F, 220));
+	}
+
+	private record Void(double aim, double pull, float size, float tickDamage, float burst, int duration) {
+	}
+
+	private static boolean voidSphere(ServerPlayer player, float power, Spell spell, Void hole) {
 		ServerLevel level = player.level();
-		Vec3 center = aimedPoint(player, 128.0).add(0, 4, 0);
-		SpellFx.grand(level, center.add(0, -4, 0), Spell.BLACK_HOLE.color(), 44.0F, 180);
+		Vec3 center = aimedPoint(player, hole.aim()).add(0, hole.size() * 0.6 + 2.0, 0);
+		SpellFx.voidSphere(level, center, hole.size(), hole.duration(), spell.color());
 		ServerScheduler.add(new ServerScheduler.Task() {
 			private int ticks;
 
 			@Override
 			public boolean tick() {
 				this.ticks++;
-				level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 80, 1.5, 1.5, 1.5, 2.0);
-				level.sendParticles(ParticleTypes.SQUID_INK, center.x, center.y, center.z, 20, 0.4, 0.4, 0.4, 0.02);
-				for (LivingEntity target : around(player, center, 56.0)) {
+				SpellFx.accretion(level, center, hole.size(), this.ticks, spell.color());
+				for (LivingEntity target : around(player, center, hole.pull())) {
 					Vec3 pull = center.subtract(target.position());
 					target.setDeltaMovement(pull.normalize().scale(Math.min(0.9, pull.length() * 0.15)));
 					target.needsSync = true;
-					if (this.ticks % 10 == 0 && pull.length() < 5.0) {
-						SpellEffects.strike(player, target, 8.0F * power);
+					if (this.ticks % 10 == 0 && pull.length() < hole.size() + 2.0) {
+						SpellEffects.rawStrike(player, target, hole.tickDamage() * power);
 					}
 				}
-				if (this.ticks < 160) {
+				if (this.ticks < hole.duration()) {
 					return false;
 				}
-				for (LivingEntity target : around(player, center, 16.0)) {
-					SpellEffects.strike(player, target, 40.0F * power);
+				for (LivingEntity target : around(player, center, hole.size() * 3.0)) {
+					SpellEffects.rawStrike(player, target, hole.burst() * power);
 				}
-				level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 6, 2, 2, 2, 0);
+				SpellFx.collapse(level, center, hole.size(), spell.color());
+				if (spell == Spell.SINGULARITY) {
+					SpellFx.impactFrame(player, spell.color());
+				}
 				return true;
 			}
 		});
 		return true;
+	}
+
+	/** A criatura com o menor angulo em relacao a mira; se nao houver nenhuma a frente, a mais proxima. */
+	private static LivingEntity nearestToAim(ServerPlayer player) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getLookAngle();
+		LivingEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (LivingEntity target : around(player, player.position(), 128.0)) {
+			if (!SpellEffects.isFoe(player, target)) {
+				continue;
+			}
+			Vec3 to = target.getBoundingBox().getCenter().subtract(eye);
+			double dot = to.normalize().dot(look);
+			double score = dot > 0.5 ? 1.0 - dot : 10.0 + to.length();
+			if (score < bestScore) {
+				bestScore = score;
+				best = target;
+			}
+		}
+		return best;
 	}
 
 	static boolean excalibur(ServerPlayer player, float power) {
@@ -198,13 +234,16 @@ final class Archmagic {
 				return;
 			}
 			Vec3 eye = player.getEyePosition();
-			Vec3 look = player.getLookAngle();
+			// Teleguiada: vira-se para a criatura mais perto da mira.
+			LivingEntity prey = nearestToAim(player);
+			Vec3 look = prey == null ? player.getLookAngle() : prey.getBoundingBox().getCenter().subtract(eye).normalize();
 			Vec3 end = eye.add(look.scale(240));
+			SpellFx.impactFrame(player, Spell.EXCALIBUR.color());
 			carve(player, eye.add(look.scale(5)), end, 7.0);
 			for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(9),
 					e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !SpellEffects.isAlly(player, e))) {
-				if (target.getBoundingBox().inflate(7.0).clip(eye, end).isPresent()) {
-					SpellEffects.strike(player, target, 335.0F * power);
+				if (target == prey || target.getBoundingBox().inflate(7.0).clip(eye, end).isPresent()) {
+					SpellEffects.rawStrike(player, target, 335.0F * power);
 				}
 			}
 			for (double d = 2; d < 240; d += 2.5) {

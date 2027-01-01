@@ -39,7 +39,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.chicken.Chicken;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
@@ -137,10 +136,11 @@ public final class SpellEffects {
          case GRAND_TELEPORT -> Portals.grandTeleport(player, power);
          case TWIN_GATES -> Portals.twinGates(player, power);
          case ONE_WAY_GATE -> Portals.oneWay(player, power);
-         case VEIN_MINING -> MiningSpells.veinMining(player, false);
-         case TREE_FELLING -> MiningSpells.treeFelling(player, false);
-         case ARCHMAGIC_VEIN_MINING -> MiningSpells.veinMining(player, true);
-         case ARCHMAGIC_TREE_FELLING -> MiningSpells.treeFelling(player, true);
+         case VEIN_MINING -> MiningSpells.veinMine(player, false);
+         case TREE_FELLING -> MiningSpells.fellTrees(player, false);
+         case ARCHMAGIC_VEIN_MINING -> MiningSpells.veinMine(player, true);
+         case ARCHMAGIC_TREE_FELLING -> MiningSpells.fellTrees(player, true);
+         case SINGULARITY -> Archmagic.singularity(player, power);
          case APOCALYPSE -> Archmagic.apocalypse(player, power);
          case JUDGEMENT -> Archmagic.judgement(player, power);
          case ABSOLUTE_ZERO -> Archmagic.absoluteZero(player, power);
@@ -644,8 +644,8 @@ public final class SpellEffects {
 
    private static boolean polymorph(ServerPlayer player, float power, String variant) {
       ServerLevel level = player.level();
-      Mob target = Homing.aim(player, 32.0, Mob.class, e -> !(e instanceof Chicken)
-            && !(e instanceof Enemy) && !(e instanceof NeutralMob)
+      String form = variant.isEmpty() ? "chicken" : variant;
+      Mob target = Homing.aim(player, 32.0, Mob.class, e -> !BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(form)
             && !e.getType().builtInRegistryHolder().is(ConventionalEntityTypeTags.BOSSES)
             && !e.entityTags().contains("voicechat_spells_polymorph")
             && e.getMaxHealth() <= 100.0F);
@@ -1450,7 +1450,13 @@ public final class SpellEffects {
       return entity.entityTags().contains("voicechat_spells_frozen");
    }
 
+   /** Dano de um feitico de ataque: bastante forte contra criaturas, moderado contra jogadores. */
    static boolean strike(ServerPlayer player, LivingEntity target, float amount) {
+      return rawStrike(player, target, target instanceof Player ? amount : amount * 3.0F);
+   }
+
+   /** Dano exacto, para os feiticos com um valor pensado (julgamento, excalibur, buracos negros). */
+   static boolean rawStrike(ServerPlayer player, LivingEntity target, float amount) {
       boolean hurt = hurt(target, magicDamage(player), amount);
       if (hurt) {
          player.setLastHurtMob(target);

@@ -1,9 +1,6 @@
 package com.voicechatspells.client;
 
-import com.voicechatspells.Config;
 import com.voicechatspells.VoicechatSpells;
-import com.voicechatspells.client.voice.SpellMatcher;
-import com.voicechatspells.client.voice.VoiceManager;
 import com.voicechatspells.magic.Magic;
 import com.voicechatspells.magic.PlayerMagic;
 import com.voicechatspells.magic.SkillTree;
@@ -28,7 +25,7 @@ import net.minecraft.util.FormattedCharSequence;
 /** O livro: feiticos, arvore de talentos, portais, arquimagia e lingua dos encantamentos. */
 public class GrimoireScreen extends Screen {
 	public enum Tab {
-		SPELLS, PORTALS, ARCH, LANGUAGE
+		SPELLS, PORTALS, ARCH
 	}
 
 	private static final int BOOK_WIDTH = 360;
@@ -110,7 +107,6 @@ public class GrimoireScreen extends Screen {
 		switch (tab) {
 			case SPELLS, ARCH -> spellPages(graphics, left, top);
 			case PORTALS -> portalPages(graphics, left, top);
-			case LANGUAGE -> languagePages(graphics, left, top);
 		}
 		pageTurn(graphics, left, top);
 		super.extractRenderState(graphics);
@@ -223,7 +219,7 @@ public class GrimoireScreen extends Screen {
 			wrapped(graphics, Component.translatable("screen.voicechat_spells.or_tree", SkillTree.cost(spell)), x, y, width, INCANTATION);
 			return;
 		}
-		y = wrapped(graphics, Component.literal("\"" + SpellMatcher.words(spell, Config.get().language) + "\""), x, y, width, INCANTATION) + 2;
+		y = wrapped(graphics, Component.literal("\"" + spell.incantation() + "\""), x, y, width, INCANTATION) + 2;
 		y = wrapped(graphics, spell.description(), x, y, width, INK) + 2;
 		y = wrapped(graphics, spell.isArchmagic()
 				? Component.translatable("screen.voicechat_spells.mana_all", (int)Math.ceil(magic.getMaxMana() * 0.6))
@@ -314,7 +310,7 @@ public class GrimoireScreen extends Screen {
 		}
 		y = wrapped(graphics, Component.translatable("screen.voicechat_spells.trip_help"), x, y + 3, width, INK);
 		for (Spell spell : new Spell[] {Spell.GRAND_TELEPORT, Spell.TWIN_GATES, Spell.ONE_WAY_GATE}) {
-			Component words = Component.literal("\"" + SpellMatcher.words(spell, Config.get().language) + "\"");
+			Component words = Component.literal("\"" + spell.incantation() + "\"");
 			y = wrapped(graphics, words, x, y + 3, width, magic.isUnlocked(spell) ? INCANTATION : FADED);
 			y = wrapped(graphics, Component.translatable("screen.voicechat_spells.portal." + spell.id()), x, y, width, INK);
 		}
@@ -339,39 +335,6 @@ public class GrimoireScreen extends Screen {
 		graphics.fill(x, y, x + 12, y + 12, on ? 0xFFB02020 : 0x30000000);
 		graphics.centeredText(this.font, label, x + 6, y + 2, on ? 0xFFFFF4D0 : INK);
 		spots.add(new Spot(x, y, x + 12, y + 12, action));
-	}
-
-	private void languagePages(GuiGraphicsExtractor graphics, int left, int top) {
-		graphics.text(this.font, Component.translatable("screen.voicechat_spells.language_title"), left + 10, top + 7, TITLE, false);
-		int y = top + 28;
-		for (String language : SpellMatcher.LANGUAGES) {
-			boolean on = language.equals(Config.get().language);
-			graphics.fill(left + 12, y, left + PAGE_WIDTH - 14, y + 20, on ? 0xFF8A3CB0 : 0x30000000);
-			graphics.text(this.font, Component.translatable("screen.voicechat_spells.language." + language), left + 20, y + 6,
-					on ? 0xFFFFF4D0 : INK, false);
-			spots.add(new Spot(left + 12, y, left + PAGE_WIDTH - 14, y + 20, () -> {
-				Config.get().language = language;
-				Config.save();
-			}));
-			y += 26;
-		}
-		int x = left + PAGE_WIDTH + 10;
-		int width = PAGE_WIDTH - 20;
-		int row = wrapped(graphics, Component.translatable("screen.voicechat_spells.language_help"), x, top + 7, width, INK) + 8;
-		VoiceManager voice = VoiceManager.get();
-		Component status = switch (voice.getStatus()) {
-			case READY -> Component.translatable("screen.voicechat_spells.voice_ready");
-			case DOWNLOADING -> Component.translatable("message.voicechat_spells.voice_downloading", (int)(voice.getDownloadProgress() * 100));
-			case ERROR -> Component.translatable("message.voicechat_spells.voice_error", voice.getErrorMessage());
-			default -> Component.translatable("message.voicechat_spells.voice_loading");
-		};
-		row = wrapped(graphics, status, x, row, width, voice.getStatus() == VoiceManager.Status.ERROR ? WARNING : TITLE) + 8;
-		wrapped(graphics, Component.literal("\"" + SpellMatcher.words(Spell.MAGIC_MISSILE, Config.get().language) + "\""), x, row, width,
-				INCANTATION);
-		if (this.minecraft.player.getAbilities().instabuild) {
-			button(graphics, Component.translatable("screen.voicechat_spells.learn_all"), left + 12, top + 170, true,
-					() -> send("learn_all", ""));
-		}
 	}
 
 	/** O mais proximo e cada um dos outros jogadores ligados (no maximo 5). */

@@ -1,7 +1,8 @@
 package com.voicechatspells.test;
 
-import com.voicechatspells.Config;
 import com.voicechatspells.client.GrimoireScreen;
+import com.voicechatspells.magic.SpellSounds;
+import com.voicechatspells.magic.TemporaryBuilds;
 import com.voicechatspells.client.SkillTreeScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -48,7 +49,7 @@ public class SmokeTest implements FabricClientGameTest {
 			context.waitTicks(20);
 			context.takeScreenshot("book_learned");
 			for (GrimoireScreen.Tab tab : new GrimoireScreen.Tab[] {GrimoireScreen.Tab.PORTALS,
-					GrimoireScreen.Tab.ARCH, GrimoireScreen.Tab.LANGUAGE}) {
+					GrimoireScreen.Tab.ARCH}) {
 				context.runOnClient(client -> ((GrimoireScreen)client.gui.screen()).show(tab));
 				if (tab == GrimoireScreen.Tab.PORTALS) {
 					context.runOnClient(client -> {
@@ -157,15 +158,6 @@ public class SmokeTest implements FabricClientGameTest {
 					throw new AssertionError("voice: " + VoiceManager.get().getErrorMessage());
 				}
 			});
-			// As outras linguas: descarregar e carregar cada modelo.
-			for (String language : new String[] {"pt", "es", "ja"}) {
-				context.runOnClient(client -> Config.get().language = language);
-				context.waitTicks(40);
-				context.waitFor(client -> VoiceManager.get().getStatus() == VoiceManager.Status.READY
-						|| VoiceManager.get().getStatus() == VoiceManager.Status.ERROR, 3600);
-				boolean ready = context.computeOnClient(client -> VoiceManager.get().getStatus() == VoiceManager.Status.READY);
-				log("voice_" + language, ready);
-			}
 		}
 	}
 
@@ -192,6 +184,119 @@ public class SmokeTest implements FabricClientGameTest {
 	private static void send(ClientGameTestContext context, String action, String argument) {
 		context.runOnClient(client -> ClientPlayNetworking.send(new GrimoirePayload(action, argument)));
 		context.waitTicks(3);
+	}
+
+	private static boolean air(TestSingleplayerContext world, int x, int y, int z) {
+		return world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(x, y, z)).isAir());
+	}
+
+	private static float health(TestSingleplayerContext world, int x, int z) {
+		return world.getServer().computeOnServer(server -> server.overworld()
+				.getEntitiesOfClass(LivingEntity.class, new AABB(x - 6, -63, z - 6, x + 6, -40, z + 6), e -> !(e instanceof ServerPlayer))
+				.stream().map(LivingEntity::getHealth).findFirst().orElse(0.0F));
+	}
+
+	private static void newChecks(ClientGameTestContext context, TestSingleplayerContext world) {
+		LoggerFactory.getLogger("spelltest").info("SOUNDS missing [{}]", SpellSounds.missing());
+		log("sounds", SpellSounds.missing().isEmpty());
+		run(world, "kill @e[type=!minecraft:player]", "time set noon", "gamemode creative @a");
+
+		// Vein mine: apanha as diagonais; um deposito enorme fica intacto; obsidiana so com Deep Veins.
+		run(world, "tp @p 100.5 -60 600.5 0 0", "setblock 100 -59 603 minecraft:iron_ore", "setblock 101 -58 604 minecraft:deepslate_iron_ore",
+				"setblock 102 -57 605 minecraft:iron_ore");
+		context.waitTicks(40);
+		cast(context, world, Spell.VEIN_MINING);
+		context.waitTicks(10);
+		log("vein_diagonal", air(world, 100, -59, 603) && air(world, 101, -58, 604) && air(world, 102, -57, 605));
+		run(world, "fill 98 -60 603 102 -56 607 minecraft:coal_ore");
+		context.waitTicks(10);
+		cast(context, world, Spell.VEIN_MINING);
+		context.waitTicks(10);
+		log("vein_too_big", !air(world, 100, -59, 603));
+		run(world, "fill 98 -60 603 102 -56 607 minecraft:air", "fill 100 -59 603 100 -59 606 minecraft:obsidian");
+		context.waitTicks(10);
+		cast(context, world, Spell.VEIN_MINING);
+		context.waitTicks(10);
+		log("vein_no_obsidian", !air(world, 100, -59, 603));
+		cast(context, world, Spell.ARCHMAGIC_VEIN_MINING);
+		context.waitTicks(10);
+		log("deep_veins_obsidian", air(world, 100, -59, 603) && air(world, 100, -59, 606));
+
+		// Arvores: a natural cai inteira; a casa de troncos e a arvore fora da area ficam.
+		run(world, "tp @p 100.5 -60 700.5 0 0",
+				"fill 101 -56 701 105 -55 705 minecraft:oak_leaves", "fill 103 -60 703 103 -55 703 minecraft:oak_log",
+				"fill 96 -60 697 96 -58 697 minecraft:oak_log", "setblock 96 -60 698 minecraft:oak_planks", "setblock 96 -59 698 minecraft:oak_planks",
+				"setblock 96 -58 698 minecraft:oak_planks",
+				"fill 118 -56 699 120 -55 701 minecraft:oak_leaves", "fill 119 -60 700 119 -55 700 minecraft:oak_log");
+		context.waitTicks(40);
+		cast(context, world, Spell.TREE_FELLING);
+		context.waitTicks(20);
+		log("tree_whole", air(world, 103, -60, 703) && air(world, 103, -55, 703) && air(world, 102, -56, 702));
+		log("tree_spares_house", !air(world, 96, -59, 697));
+		log("tree_area_limit", !air(world, 119, -60, 700));
+
+		// Polymorph num monstro, com o animal escolhido.
+		run(world, "kill @e[type=!minecraft:player]", "tp @p 100.5 -60 800.5 0 0", "summon minecraft:zombie 100.5 -60 805.5 {NoAI:1b,PersistenceRequired:1b}");
+		context.waitTicks(40);
+		run(world, "voicechat_spells refill @a");
+		context.runOnClient(client -> ClientPlayNetworking.send(new CastSpellPayload(Spell.POLYMORPH.ordinal(), false, "cow")));
+		context.waitTicks(10);
+		log("polymorph_cow", world.getServer().computeOnServer(server -> server.overworld()
+				.getEntitiesOfClass(LivingEntity.class, new AABB(95, -62, 800, 106, -55, 810), e -> !(e instanceof ServerPlayer))
+				.stream().anyMatch(e -> e.getType().getDescriptionId().endsWith(".cow"))));
+
+		// Dano num warden (500 de vida).
+		int x = 900;
+		for (Spell spell : List.of(Spell.JUDGEMENT, Spell.EXCALIBUR)) {
+			// Para a excalibur a mira fica bastante ao lado.
+			int yaw = spell == Spell.EXCALIBUR ? 35 : 0;
+			run(world, "kill @e[type=!minecraft:player]", "tp @p " + x + ".5 -60 900.5 " + yaw + " 0",
+					"summon minecraft:warden " + x + ".5 -60 915.5 {NoAI:1b,PersistenceRequired:1b}");
+			context.waitTicks(60);
+			cast(context, world, spell);
+			context.waitTicks(spell == Spell.JUDGEMENT ? 33 : 42);
+			context.takeScreenshot("impact_" + spell.id());
+			context.waitTicks(100);
+			float left = health(world, x, 915);
+			LoggerFactory.getLogger("spelltest").info("WARDEN {} {}", spell.id(), left);
+			log("warden_" + spell.id(), spell == Spell.JUDGEMENT ? left > 150.0F && left < 250.0F : left > 100.0F && left < 200.0F);
+			x += 400;
+		}
+
+		// Buracos negros.
+		x = 1900;
+		for (Spell spell : List.of(Spell.BLACK_HOLE, Spell.SINGULARITY)) {
+			run(world, "kill @e[type=!minecraft:player]", "time set midnight", "tp @p " + x + ".5 -60 900.5 0 -8");
+			context.waitTicks(100);
+			cast(context, world, spell);
+			context.waitTicks(60);
+			context.takeScreenshot(spell.id() + "_vfx");
+			context.waitTicks(220);
+			x += 400;
+		}
+
+		// A casa tem cama e desaparece.
+		run(world, "time set noon", "tp @p 100.5 -60 1100.5 0 0");
+		context.waitTicks(60);
+		cast(context, world, Spell.ARCANE_SHELTER);
+		context.waitTicks(80);
+		boolean bed = world.getServer().computeOnServer(server -> BlockPos.betweenClosedStream(97, -60, 1102, 104, -57, 1110)
+				.anyMatch(pos -> server.overworld().getBlockState(pos).toString().contains("red_bed")));
+		log("house_has_bed", bed);
+		world.getServer().runOnServer(server -> TemporaryBuilds.expireAll(server.overworld()));
+		context.waitTicks(30);
+		log("house_vanishes", world.getServer().computeOnServer(server -> BlockPos.betweenClosedStream(97, -60, 1102, 104, -56, 1110)
+				.allMatch(pos -> server.overworld().getBlockState(pos).isAir())));
+
+		// Livro e skill tree com os feiticos novos.
+		context.setScreen(GrimoireScreen::new);
+		context.waitTicks(30);
+		context.takeScreenshot("book_final");
+		context.setScreen(() -> null);
+		context.setScreen(SkillTreeScreen::new);
+		context.waitTicks(20);
+		context.takeScreenshot("skill_tree_final");
+		context.setScreen(() -> null);
 	}
 
 	/** Confirma o efeito, nao so que o lancamento foi aceite. */
@@ -288,8 +393,12 @@ public class SmokeTest implements FabricClientGameTest {
 
 		// Dia e noite.
 		cast(context, world, Spell.DAYBREAK);
-		context.waitTicks(20);
-		log("daybreak", world.getServer().computeOnServer(server -> server.overworld().getDefaultClockTime() % 24000L < 12000L));
+		context.waitTicks(60);
+		long middle = world.getServer().computeOnServer(server -> server.overworld().getDefaultClockTime() % 24000L);
+		context.waitTicks(140);
+		long end = world.getServer().computeOnServer(server -> server.overworld().getDefaultClockTime() % 24000L);
+		LoggerFactory.getLogger("spelltest").info("TIME middle {} end {}", middle, end);
+		log("daybreak_gradual", middle > 18100L && middle < 23900L && end >= 900L && end < 1300L);
 
 		// Castelo em terreno livre, visto de cima e por dentro.
 		run(world, "tp @p 500.5 -60 500.5 0 0");
@@ -318,5 +427,18 @@ public class SmokeTest implements FabricClientGameTest {
 		run(world, "tp @p 500.5 -59 527.5 0 15");
 		context.waitTicks(100);
 		context.takeScreenshot("castle_hall");
+
+		// O castelo desaparece e o terreno volta.
+		run(world, "tp @p 460.5 -50 500.5 0 0");
+		world.getServer().runOnServer(server -> TemporaryBuilds.expireAll(server.overworld()));
+		context.waitTicks(60);
+		log("castle_vanishes", world.getServer().computeOnServer(server -> {
+			boolean clean = BlockPos.betweenClosedStream(483, -60, 505, 517, -45, 540)
+					.allMatch(pos -> server.overworld().getBlockState(pos).isAir());
+			boolean ground = BlockPos.betweenClosedStream(483, -61, 505, 517, -61, 540)
+					.allMatch(pos -> server.overworld().getBlockState(pos).is(Blocks.GRASS_BLOCK));
+			return clean && ground;
+		}));
+		newChecks(context, world);
 	}
 }

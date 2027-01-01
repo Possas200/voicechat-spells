@@ -398,7 +398,11 @@ final class Castle {
 		int perTick = 500;
 		Map<BlockPos, BlockState> finalStates = new LinkedHashMap<>();
 		for (Placement placement : all) finalStates.put(placement.pos(), placement.state());
+		// Guarda o que la estava, para desaparecer ao fim de 15 minutos e devolver o terreno.
+		List<TemporaryBuilds.Change> changes = new ArrayList<>();
+		finalStates.forEach((pos, state) -> changes.add(new TemporaryBuilds.Change(pos, state, level.getBlockState(pos))));
 		int lastDelay = 20 + Math.max(0, (all.size() - 1) / perTick) * 2;
+		TemporaryBuilds.add(level, changes, lastDelay + 15 * 60 * 20);
 		for (int start = 0; start < all.size(); start += perTick) {
 			List<Placement> part = all.subList(start, Math.min(all.size(), start + perTick));
 			ServerScheduler.schedule(20 + start / perTick * 2, () -> {
@@ -407,15 +411,5 @@ final class Castle {
 				}
 			});
 		}
-		// Auto-destruicao apos 15 minutos. So remove blocos que ainda sejam os colocados pelo castelo.
-		ServerScheduler.schedule(lastDelay + 15 * 60 * 20, () -> {
-			for (Map.Entry<BlockPos, BlockState> entry : finalStates.entrySet()) {
-				BlockPos pos = entry.getKey();
-				BlockState expected = entry.getValue();
-				if (!expected.isAir() && level.isLoaded(pos) && level.getBlockState(pos).equals(expected)) {
-					level.setBlock(pos, block("air"), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-				}
-			}
-		});
 	}
 }

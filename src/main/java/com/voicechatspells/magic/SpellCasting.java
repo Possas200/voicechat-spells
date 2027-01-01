@@ -65,6 +65,10 @@ public final class SpellCasting {
 		}
 		SpellFx.castCircle(player, spell, shouted);
 		sound(player, shouted ? ModSounds.SPELL_EMPOWERED : ModSounds.SPELL_CAST);
+		SpellSounds.play(player, spell);
+		if (spell.isArchmagic()) {
+			SpellFx.impactFrame(player, spell.color());
+		}
 		if (!free) {
 			magic.spendMana(spell.isArchmagic() ? (int)Math.ceil(magic.getMana()) : cost);
 		}

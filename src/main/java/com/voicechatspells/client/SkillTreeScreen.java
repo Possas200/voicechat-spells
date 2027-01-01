@@ -1,7 +1,5 @@
 package com.voicechatspells.client;
 
-import com.voicechatspells.Config;
-import com.voicechatspells.client.voice.SpellMatcher;
 import com.voicechatspells.magic.Magic;
 import com.voicechatspells.magic.PlayerMagic;
 import com.voicechatspells.magic.SkillTree;
@@ -25,8 +23,8 @@ import net.minecraft.world.item.ItemStack;
 /** Menu da skill tree: um ramo de cada cor, um icone por feitico e a tarefa que o desbloqueia. */
 public class SkillTreeScreen extends Screen {
 	private static final int WIDTH = 412;
-	private static final int TREE_WIDTH = 7 * 31;
-	private static final int[] BRANCH_COLORS = {0xFFE0463C, 0xFF4FBF4A, 0xFFF08A2E, 0xFF3E8EE0, 0xFFA65CE0, 0xFFE8C23C, 0xFFE8609A};
+	private static final int TREE_WIDTH = 8 * 28;
+	private static final int[] BRANCH_COLORS = {0xFFE0463C, 0xFF9A7A50, 0xFF4FBF4A, 0xFFF08A2E, 0xFF3E8EE0, 0xFFA65CE0, 0xFFE8C23C, 0xFFE8609A};
 	private static final Map<Spell, String> ICONS = new EnumMap<>(Spell.class);
 
 	static {
@@ -42,7 +40,7 @@ public class SkillTreeScreen extends Screen {
 				+ "strength=netherite_sword night_sight=golden_carrot cleanse=milk_bucket grand_teleport=compass twin_gates=crying_obsidian "
 				+ "one_way_gate=ender_eye daybreak=sunflower nightfall=ink_sac apocalypse=dragon_head judgement=trident "
 				+ "absolute_zero=blue_ice black_hole=obsidian excalibur=golden_sword sanctuary=totem_of_undying chronos=nether_star "
-				+ "royal_castle=chiseled_stone_bricks vein_mining=diamond_ore tree_felling=iron_axe "
+				+ "royal_castle=chiseled_stone_bricks singularity=dragon_egg vein_mining=diamond_ore tree_felling=iron_axe "
 				+ "archmagic_vein_mining=ancient_debris archmagic_tree_felling=netherite_axe").split(" ");
 		for (String entry : icons) {
 			String[] pair = entry.split("=");
@@ -98,10 +96,10 @@ public class SkillTreeScreen extends Screen {
 		for (int column = 0; column < SkillTree.BRANCHES.size(); column++) {
 			SkillTree.Branch branch = SkillTree.BRANCHES.get(column);
 			int color = BRANCH_COLORS[column];
-			int cx = left + 15 + column * 31;
-			graphics.fill(cx - 14, top + 2, cx + 14, top + 14, color);
+			int cx = left + 14 + column * 28;
+			graphics.fill(cx - 13, top + 2, cx + 13, top + 14, color);
 			Component title = Component.translatable("screen.voicechat_spells.branch." + branch.id());
-			String text = this.font.plainSubstrByWidth(title.getString(), 27);
+			String text = this.font.plainSubstrByWidth(title.getString(), 25);
 			graphics.centeredText(this.font, text, cx, top + 4, 0xFFFFFFFF);
 			for (int row = 0; row < branch.spells().size(); row++) {
 				Spell spell = branch.spells().get(row);
@@ -148,7 +146,7 @@ public class SkillTreeScreen extends Screen {
 		graphics.text(this.font, Component.translatable("screen.voicechat_spells.branch." + SkillTree.BRANCHES.get(column).id()),
 				x + 42, top + 13, color, false);
 		int y = wrapped(graphics, spell.displayName().copy().withStyle(ChatFormatting.BOLD), x + 4, top + 36, width, color) + 1;
-		y = wrapped(graphics, Component.literal("\"" + SpellMatcher.words(spell, Config.get().language) + "\""), x + 4, y, width, 0xFFD8A0FF) + 2;
+		y = wrapped(graphics, Component.literal("\"" + spell.incantation() + "\""), x + 4, y, width, 0xFFD8A0FF) + 2;
 		y = wrapped(graphics, spell.description(), x + 4, y, width, 0xFFC8C8D0) + 4;
 
 		graphics.text(this.font, Component.translatable("screen.voicechat_spells.task"), x + 4, y, 0xFFFFD860, false);

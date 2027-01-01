@@ -38,7 +38,7 @@ public final class MagicCircles {
 		private final double offsetY;
 
 		Circle(ClientLevel level, CircleFxPayload fx) {
-			super(level, fx.x(), fx.y(), fx.z(), sprites.get(Math.floorMod(fx.style(), 5), 4));
+			super(level, fx.x(), fx.y(), fx.z(), sprites.get(Math.floorMod(fx.style(), 6), 5));
 			this.fx = fx;
 			this.follow = fx.follow() >= 0 ? level.getEntity(fx.follow()) : null;
 			this.offsetY = follow == null ? 0.0 : fx.y() - follow.getY();

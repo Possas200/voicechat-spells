@@ -34,6 +34,7 @@ public class GrimoireItem extends Item {
 						.withStyle(ChatFormatting.LIGHT_PURPLE));
 			}
 			Magic.learn(serverPlayer, Spell.MAGIC_MISSILE);
+			Magic.learn(serverPlayer, Spell.VEIN_MINING);
 			Magic.learn(serverPlayer, Spell.ARCANE_SHELTER);
 			Magic.learn(serverPlayer, Spell.FRIEND_GATE);
 		}

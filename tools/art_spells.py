@@ -4,7 +4,8 @@ from PIL import Image, ImageDraw
 java = open('src/main/java/com/voicechatspells/magic/Spell.java').read()
 colors = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'case ([A-Z_]+) -> 0x([0-9A-F]+);', java)}
 NEW = ['stairway', 'frost_walk', 'strength', 'night_sight', 'cleanse', 'grand_teleport', 'twin_gates', 'one_way_gate',
-       'apocalypse', 'judgement', 'absolute_zero', 'black_hole', 'excalibur', 'sanctuary', 'chronos', 'daybreak', 'nightfall', 'royal_castle']
+       'apocalypse', 'judgement', 'absolute_zero', 'black_hole', 'excalibur', 'sanctuary', 'chronos', 'daybreak', 'nightfall', 'royal_castle',
+       'vein_mining', 'tree_felling', 'archmagic_vein_mining', 'archmagic_tree_felling', 'singularity']
 for name in NEW:
     random.seed(name)
     value = colors[name.upper()]
@@ -62,4 +63,26 @@ for name in NEW:
         for x in (44, 70):
             d.rectangle((x, 22, x + 8, 42), fill=w); d.polygon([(x - 2, 22), (x + 4, 12), (x + 10, 22)], fill=c)
         d.rectangle((52, 30, 70, 42), fill=w); d.ellipse((54, 16, 68, 30), fill=c); d.rectangle((60, 28, 62, 34), fill=(110, 60, 50, 255))
+    if name in ('vein_mining', 'archmagic_vein_mining'):
+        # cristais de minerio ligados em diagonal, e uma picareta
+        gems = [(50, 34), (57, 27), (64, 20)] if name == 'vein_mining' else [(46, 38), (53, 31), (60, 24), (67, 17), (68, 32), (52, 17)]
+        for x, y in gems:
+            d.polygon([(x, y - 6), (x + 5, y), (x, y + 6), (x - 5, y)], fill=c, outline=w)
+        d.line((48, 14, 72, 40), fill=(140, 100, 60, 255), width=3)
+        d.arc((56, 30, 82, 52) if name == 'vein_mining' else (58, 28, 84, 52), 150, 300, fill=w, width=3)
+    elif name in ('tree_felling', 'archmagic_tree_felling'):
+        # arvores a cair, com o machado
+        trunk = (140, 100, 60, 255)
+        trees = [(60, 26)] if name == 'tree_felling' else [(48, 30), (60, 22), (73, 30)]
+        for x, y in trees:
+            d.rectangle((x - 2, y + 4, x + 2, y + 16), fill=trunk)
+            d.ellipse((x - 9, y - 12, x + 9, y + 6), fill=c, outline=(40, 90, 50, 255))
+        d.line((44, 44, 76, 34), fill=w, width=1)
+        d.line((70, 44, 80, 22), fill=trunk, width=3)
+        d.polygon([(76, 20), (86, 18), (84, 30), (79, 27)], fill=w)
+    elif name == 'singularity':
+        d.ellipse((46, 12, 74, 40), fill=(0, 0, 0, 255), outline=c, width=2)
+        d.arc((32, 18, 88, 34), 0, 360, fill=c, width=2)
+        d.arc((38, 8, 82, 44), 200, 340, fill=w, width=2)
+        d.arc((38, 8, 82, 44), 20, 160, fill=(255, 154, 60, 255), width=2)
     im.save(f'src/main/resources/assets/voicechat_spells/textures/gui/spells/{name}.png')

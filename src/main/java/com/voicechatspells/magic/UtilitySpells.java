@@ -1,5 +1,11 @@
 package com.voicechatspells.magic;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.resources.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -16,6 +22,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Feiticos novos: construir uma casa e viajar ate outro jogador. */
 final class UtilitySpells {
+	private static final int SHELTER_LIFETIME = 90 * 20;
+
 	private UtilitySpells() {
 	}
 
@@ -36,12 +44,45 @@ final class UtilitySpells {
 				}
 			}
 		}
+		// Lembra o que estava em cada sitio: a casa desaparece ao fim de um minuto e meio.
+		List<BlockPos> volume = new ArrayList<>();
+		List<BlockState> before = new ArrayList<>();
+		for (int y = -1; y <= 4; y++) {
+			for (int depth = 0; depth < 5; depth++) {
+				for (int side = -2; side <= 2; side++) {
+					BlockPos pos = at(door, forward, right, side, y, depth).immutable();
+					volume.add(pos);
+					before.add(level.getBlockState(pos));
+				}
+			}
+		}
 		SpellFx.send(level, SpellFx.Kind.SHELTER, net.minecraft.world.phys.Vec3.atCenterOf(at(door, forward, right, 0, 0, 2)).add(0, -0.5, 0));
 		for (int y = -1; y <= 4; y++) {
 			int layer = y;
 			ServerScheduler.schedule((y + 2) * 6, () -> buildLayer(level, door, forward, right, layer));
 		}
+		ServerScheduler.schedule(38, () -> {
+			bed(level, at(door, forward, right, -1, 0, 2), forward);
+			List<TemporaryBuilds.Change> changes = new ArrayList<>();
+			for (int i = 0; i < volume.size(); i++) {
+				BlockState now = level.getBlockState(volume.get(i));
+				if (now != before.get(i)) {
+					changes.add(new TemporaryBuilds.Change(volume.get(i), now, before.get(i)));
+				}
+			}
+			TemporaryBuilds.add(level, changes, SHELTER_LIFETIME - 38);
+		});
 		return true;
+	}
+
+	private static void bed(ServerLevel level, BlockPos foot, Direction forward) {
+		BlockState bed = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_bed")).defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, forward);
+		BlockPos head = foot.relative(forward);
+		if (level.getBlockState(foot).canBeReplaced() && level.getBlockState(head).canBeReplaced()) {
+			level.setBlock(foot, bed.setValue(BlockStateProperties.BED_PART, BedPart.FOOT), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			level.setBlock(head, bed.setValue(BlockStateProperties.BED_PART, BedPart.HEAD), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
 	}
 
 	private static BlockPos at(BlockPos door, Direction forward, Direction right, int side, int y, int depth) {

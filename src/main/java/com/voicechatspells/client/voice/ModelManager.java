@@ -32,18 +32,8 @@ public final class ModelManager {
       return FabricLoader.getInstance().getGameDir().resolve("voicechat_spells").resolve("models");
    }
 
-   private static String url(String language) {
-      return switch (language) {
-         case "pt" -> "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip";
-         case "es" -> "https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip";
-         case "ja" -> "https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip";
-         default -> Config.get().modelUrl;
-      };
-   }
-
-   public static Path ensureModel(String language, DoubleConsumer downloadProgress) throws IOException {
-      // O modelo ingles fica onde ja estava; cada outra lingua tem a sua pasta.
-      Path dir = language.equals("en") ? modelsDir() : modelsDir().resolve(language);
+   public static Path ensureModel(DoubleConsumer downloadProgress) throws IOException {
+      Path dir = modelsDir();
       Files.createDirectories(dir, new FileAttribute[0]);
       Path existing = findModel(dir);
       if (existing != null) {
@@ -54,7 +44,7 @@ public final class ModelManager {
          throw new IOException("No speech model found in " + dir + " - download one from https://alphacephei.com/vosk/models and unzip it there");
       }
 
-      String url = url(language);
+      String url = Config.get().modelUrl;
       Path zip = dir.resolve("download.zip.part");
       Path staging = dir.resolve(".extracting");
       download(url, zip, downloadProgress);

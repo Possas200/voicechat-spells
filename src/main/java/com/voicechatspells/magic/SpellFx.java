@@ -1,8 +1,10 @@
 package com.voicechatspells.magic;
 
 import com.voicechatspells.network.CircleFxPayload;
+import com.voicechatspells.network.ImpactPayload;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +20,7 @@ public final class SpellFx {
 	public static final int STAR = 2;
 	public static final int CLOCK = 3;
 	public static final int ELEMENTAL = 4;
+	public static final int VOID = 5;
 
 	public enum Kind {
 		CAST, FIZZLE, LEARN, MISSILE, FEATHER_FALL, SWIFTNESS, FIRE_BALL, TELEKINESIS, VERDANT_BLOOM, MEND, VENOM_CLOUD, GUST,
@@ -224,6 +227,7 @@ public final class SpellFx {
 		Vec3 at = player.position().add(0, 0.05, 0);
 		int style = Math.floorMod(spell.ordinal(), 3);
 		circle(level, at, 0, 90, shouted ? 2.2F : 1.5F, spell.color(), 30, style, 4, player);
+		helix(level, player.position(), spell.color(), shouted ? 1.6F : 1.0F);
 		if (spell == Spell.TIME_STOP || spell == Spell.METEOR_STORM || spell == Spell.KAMEHAMEHA || spell == Spell.RECALL
 				|| spell == Spell.FRIEND_GATE || spell == Spell.WEATHER_CALL || spell == Spell.THUNDER_STRIKE) {
 			cinematic(level, player.position(), spell.color(), 5.0F, spell == Spell.RECALL ? 60 : 40);
@@ -233,6 +237,81 @@ public final class SpellFx {
 		face(level, player.getEyePosition().add(look.scale(1.6)), look, shouted ? 1.0F : 0.7F, spell.color(), 18, style);
 		if (shouted) {
 			circle(level, at.add(0, 0.03, 0), 0, 90, 3.0F, 0xFFD860, 30, RUNES, -2, player);
+		}
+	}
+
+	/** Duas fitas de po luminoso na cor do feitico a subir em espiral, com um anel que se abre. */
+	private static void helix(ServerLevel level, Vec3 at, int color, float size) {
+		DustParticleOptions dust = new DustParticleOptions(color, 1.1F);
+		for (int step = 0; step < 10; step++) {
+			int i = step;
+			Runnable run = () -> {
+				for (int k = 0; k < 6; k++) {
+					double t = (i * 6 + k) / 60.0;
+					double angle = t * Math.PI * 4.0;
+					double r = size * (1.1 - t * 0.6);
+					for (int side = 0; side < 2; side++) {
+						double a = angle + side * Math.PI;
+						level.sendParticles(dust, at.x + Math.cos(a) * r, at.y + t * 2.4, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
+					}
+				}
+				double ring = size * (0.5 + i * 0.28);
+				for (int k = 0; k < 24; k++) {
+					double a = k * Math.PI / 12.0;
+					level.sendParticles(dust, at.x + Math.cos(a) * ring, at.y + 0.15, at.z + Math.sin(a) * ring, 1, 0, 0, 0, 0);
+				}
+			};
+			if (step == 0) {
+				run.run();
+			} else {
+				ServerScheduler.schedule(step, run);
+			}
+		}
+	}
+
+	/** O nucleo de um buraco negro: discos negros cruzados e aneis de acrecao inclinados. */
+	static void voidSphere(ServerLevel level, Vec3 center, float size, int ticks, int color) {
+		for (int i = 0; i < 4; i++) {
+			circle(level, center, i * 45, 0, size * 0.55F, color, ticks, VOID, 0.0F, null);
+		}
+		circle(level, center, 0, 90, size * 0.55F, color, ticks, VOID, 0.0F, null);
+		circle(level, center, 0, 78, size * 1.3F, color, ticks, ARCANE, 9.0F, null);
+		circle(level, center, 0, 78, size * 1.7F, 0xFF9A3C, ticks, RUNES, -6.0F, null);
+		circle(level, center, 0, 78, size * 2.3F, color, ticks, ELEMENTAL, 4.0F, null);
+		circle(level, center.add(0, -size, 0), 0, 90, size * 2.0F, color, ticks, STAR, -2.0F, null);
+	}
+
+	/** A materia a cair em espiral para dentro. */
+	static void accretion(ServerLevel level, Vec3 center, float size, int ticks, int color) {
+		DustParticleOptions dust = new DustParticleOptions(color, 1.6F);
+		DustParticleOptions hot = new DustParticleOptions(0xFFB060, 1.2F);
+		for (int arm = 0; arm < 4; arm++) {
+			for (int i = 0; i < 12; i++) {
+				double t = (i / 12.0 + ticks * 0.03) % 1.0;
+				double r = size * (3.0 - t * 2.4);
+				double angle = arm * Math.PI / 2.0 + t * 5.0 + ticks * 0.12;
+				level.sendParticles(i % 3 == 0 ? hot : dust, center.x + Math.cos(angle) * r,
+						center.y + Math.sin(angle) * r * 0.2, center.z + Math.sin(angle) * r, 1, 0, 0, 0, 0);
+			}
+		}
+		level.sendParticles(ParticleTypes.SQUID_INK, center.x, center.y, center.z, 12, size * 0.15, size * 0.15, size * 0.15, 0.01);
+		level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 30, 0.5, 0.5, 0.5, size * 0.6);
+	}
+
+	static void collapse(ServerLevel level, Vec3 center, float size, int color) {
+		for (int i = 1; i <= 4; i++) {
+			float radius = size * i * 0.8F;
+			circle(level, center, 0, 90, radius, i % 2 == 0 ? 0xFFFFFF : color, 10 + i * 5, ARCANE, 8, null);
+			circle(level, center, i * 45, 0, radius * 0.7F, color, 10 + i * 4, STAR, -8, null);
+		}
+		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, (int)size, size * 0.4, size * 0.4, size * 0.4, 0);
+		level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z, (int)(size * 60), 0.2, 0.2, 0.2, size * 0.08);
+	}
+
+	/** Impact frames para quem esta perto. */
+	static void impactFrame(ServerPlayer caster, int color) {
+		for (ServerPlayer viewer : PlayerLookup.around(caster.level(), caster.position(), 128.0)) {
+			ServerPlayNetworking.send(viewer, new ImpactPayload(color));
 		}
 	}
 

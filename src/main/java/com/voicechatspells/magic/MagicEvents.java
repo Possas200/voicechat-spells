@@ -55,9 +55,11 @@ public final class MagicEvents {
 	}
 
 	public static void init() {
+		TemporaryBuilds.init();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			ServerScheduler.tick();
 			Portals.tick();
+			TemporaryBuilds.tick(server);
 			for (LivingEntity entity : new ArrayList<>(TRACKED)) {
 				if (entity.isRemoved() || !(entity.level() instanceof ServerLevel level)) {
 					TRACKED.remove(entity);
@@ -80,6 +82,7 @@ public final class MagicEvents {
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			ServerScheduler.clear();
+			NewSpells.reset();
 			Portals.clear();
 			TRACKED.clear();
 		});

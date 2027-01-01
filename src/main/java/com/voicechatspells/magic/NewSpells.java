@@ -18,6 +18,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Escada ate a superficie, caminhar no gelo e bencaos. */
 final class NewSpells {
+	private static final int TIME_TICKS = 140;
+	private static boolean timeMoving;
+
 	/** Oito casas a volta de um pilar, cada uma ao lado da anterior. */
 	private static final int[][] RING = {{-1, -1}, {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}};
 
@@ -97,10 +100,43 @@ final class NewSpells {
 		if (player.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) {
 			return refuse(player, "message.voicechat_spells.no_sky");
 		}
-		var server = player.level().getServer();
-		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set " + time);
-		SpellFx.grand(player.level(), player.position(), spell.color(), 10.0F, 80);
+		if (timeMoving) {
+			return refuse(player, "message.voicechat_spells.sky_busy");
+		}
+		ServerLevel level = player.level();
+		var server = level.getServer();
+		long target = time.equals("day") ? 1000L : 13500L;
+		long delta = Math.floorMod(target - level.getDefaultClockTime() % 24000L, 24000L);
+		SpellFx.grand(level, player.position(), spell.color(), 10.0F, TIME_TICKS);
+		timeMoving = true;
+		// O ceu avanca aos poucos (arranca e trava suavemente) ate a hora pedida.
+		ServerScheduler.add(new ServerScheduler.Task() {
+			private int ticks;
+			private long moved;
+
+			@Override
+			public boolean tick() {
+				double t = (double)++this.ticks / TIME_TICKS;
+				long goal = Math.round(delta * t * t * (3.0 - 2.0 * t));
+				// O relogio ja anda um tick por si.
+				long step = goal - this.moved - 1;
+				this.moved = goal;
+				if (step > 0) {
+					server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time add " + step);
+				}
+				if (this.ticks < TIME_TICKS) {
+					return false;
+				}
+				timeMoving = false;
+				return true;
+			}
+		});
 		return true;
+	}
+
+	/** Um mundo que fecha a meio nao pode deixar o ceu marcado como ocupado. */
+	static void reset() {
+		timeMoving = false;
 	}
 
 	static boolean frostWalk(ServerPlayer player, float power) {

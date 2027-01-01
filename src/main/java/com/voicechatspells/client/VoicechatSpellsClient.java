@@ -95,7 +95,8 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 			if (spell != null) {
 				VoiceHud.heard(spell);
 				boolean shouted = Config.get().shoutingEnabled && utterance.peakDb() >= Config.get().shoutThresholdDb;
-				ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), shouted));
+				String polymorphType = spell == Spell.POLYMORPH ? SpellMatcher.polymorphType(utterance.text(), Config.get().language) : "";
+				ClientPlayNetworking.send(new CastSpellPayload(spell.ordinal(), shouted, polymorphType));
 			} else if (!Config.get().openMic) {
 				overlay(client, Component.translatable("hud.voicechat_spells.not_understood").withStyle(ChatFormatting.GRAY));
 			}

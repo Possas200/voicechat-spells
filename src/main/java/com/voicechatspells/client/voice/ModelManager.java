@@ -135,7 +135,9 @@ public final class ModelManager {
 
    private static boolean isModel(Path dir) {
       return Files.isRegularFile(dir.resolve("am").resolve("final.mdl"), new LinkOption[0])
-         || Files.isRegularFile(dir.resolve("conf").resolve("model.conf"), new LinkOption[0]);
+         || Files.isRegularFile(dir.resolve("conf").resolve("model.conf"), new LinkOption[0])
+         // Modelos antigos (como o portugues) tem os ficheiros na raiz.
+         || Files.isRegularFile(dir.resolve("final.mdl"), new LinkOption[0]);
    }
 
    private static void download(String url, Path target, DoubleConsumer progress) throws IOException {

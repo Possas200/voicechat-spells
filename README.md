@@ -1,16 +1,17 @@
-# Voicechat: Spells
+# Arcanum Vocis
 
-Port para Fabric, Minecraft 26.4 (Java 25, Fabric Loader 0.20.1+, Fabric API 0.169.4+26.4).
+Feiticos lancados pela voz. Fabric, Minecraft 26.4 (Java 25, Fabric Loader 0.20.1+, Fabric API 0.169.4+26.4).
 
 ## Como jogar
 
-1. Usa o grimorio para despertar (aprendes magic missile, a casa e o portal para um amigo).
-2. Segura a varinha, mantem **V** premido, diz o feitico em ingles e larga.
-3. Os restantes aprendem-se a jogar (pistas no grimorio). Para testar: `/voicechat_spells unlock @s all`.
+1. Usa o Codex Arcanum para despertar.
+2. Segura o cetro, mantem **V** premido, diz o encantamento e larga.
+3. No livro: **Spells** (com tempos de espera), **Skill Tree** (aprender com niveis de XP e reduzir mana/cooldown 0,5% de cada vez),
+   **Portals** (marcar sitios, escolher A e B), **Archmagic** e **Language** (portugues, ingles, espanhol, japones).
 
-Feiticos novos: "build a house" (casa simples) e "take me to my friend" (escolhe o amigo no grimorio).
-"take me home" leva-te a casa.
+A arquimagia exige 60% da mana maxima, gasta-a toda e tem 10 minutos de espera.
+Para testar tudo: `/voicechat_spells unlock @s all`.
 
-## Por portar
+## Por fazer
 
-Menu de microfone, filtro de ecra do Time Stop e receita de alquimia da pocao de mana.
+Menu de escolha de microfone, filtro de ecra do Time Stop, receita de alquimia da pocao e textos do livro em portugues.

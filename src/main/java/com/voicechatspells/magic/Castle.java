@@ -1,7 +1,9 @@
 package com.voicechatspells.magic;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -394,6 +396,9 @@ final class Castle {
 		all.addAll(solid);
 		all.addAll(details);
 		int perTick = 500;
+		Map<BlockPos, BlockState> finalStates = new LinkedHashMap<>();
+		for (Placement placement : all) finalStates.put(placement.pos(), placement.state());
+		int lastDelay = 20 + Math.max(0, (all.size() - 1) / perTick) * 2;
 		for (int start = 0; start < all.size(); start += perTick) {
 			List<Placement> part = all.subList(start, Math.min(all.size(), start + perTick));
 			ServerScheduler.schedule(20 + start / perTick * 2, () -> {
@@ -402,5 +407,15 @@ final class Castle {
 				}
 			});
 		}
+		// Auto-destruicao apos 15 minutos. So remove blocos que ainda sejam os colocados pelo castelo.
+		ServerScheduler.schedule(lastDelay + 15 * 60 * 20, () -> {
+			for (Map.Entry<BlockPos, BlockState> entry : finalStates.entrySet()) {
+				BlockPos pos = entry.getKey();
+				BlockState expected = entry.getValue();
+				if (!expected.isAir() && level.isLoaded(pos) && level.getBlockState(pos).equals(expected)) {
+					level.setBlock(pos, block("air"), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+				}
+			}
+		});
 	}
 }

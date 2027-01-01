@@ -76,8 +76,8 @@ public enum Spell {
    ONE_WAY_GATE("one_way_gate", "open a path", 50, 700, "pearls", 5, 1),
    DAYBREAK("daybreak", "let there be light", 60, 1200),
    NIGHTFALL("nightfall", "let the night fall", 60, 1200),
-   VEIN_MINING("vein_mining", "vein mining", 35, 600, "ore_blocks", 32, 1),
-   TREE_FELLING("tree_felling", "timber!", 35, 600, "tree_logs", 32, 1),
+   VEIN_MINING("vein_mining", "vein mining", 35, 0, "ore_blocks", 32, 1),
+   TREE_FELLING("tree_felling", "timber!", 35, 0, "tree_logs", 32, 1),
    APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 12000),
    JUDGEMENT("judgement", "judgement of heaven", 0, 12000),
    ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 12000),
@@ -87,7 +87,7 @@ public enum Spell {
    CHRONOS("chronos", "stop the world", 0, 12000),
    ROYAL_CASTLE("royal_castle", "build my castle", 0, 12000),
    ARCHMAGIC_VEIN_MINING("archmagic_vein_mining", "deep vein", 0, 18000),
-   ARCHMAGIC_TREE_FELLING("archmagic_tree_felling", "forest fall", 0, 18000);
+   ARCHMAGIC_TREE_FELLING("archmagic_tree_felling", "forest fall", 0, 900);
 
    private static final Spell[] VALUES = values();
    private final String id;

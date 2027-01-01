@@ -33,7 +33,7 @@ public class PlayerMagic {
    public static final int MAX_WAYPOINTS = 64;
    private int manaUpgrades;
    private int cooldownUpgrades;
-   private final List<Waypoint> waypoints = new ArrayList<>();
+   private final List<Route> routes = new ArrayList<>();
    private int pointA = -1;
    private int pointB = -1;
    private int syncDelay;
@@ -66,50 +66,80 @@ public class PlayerMagic {
       return (int)Math.round(spell.cooldownTicks() * (1.0 - this.cooldownUpgrades * 0.005));
    }
 
-   public List<Waypoint> waypoints() {
-      return Collections.unmodifiableList(this.waypoints);
+   public List<Route> routes() {
+      return Collections.unmodifiableList(this.routes);
    }
 
-   public int pointA() {
+   /** Ponto escolhido, codificado como trajeto * 2 + ponta (0 = A, 1 = B); -1 se nenhum. */
+   public int pointFrom() {
       return this.pointA;
    }
 
-   public int pointB() {
+   public int pointTo() {
       return this.pointB;
    }
 
+   private Waypoint point(int code) {
+      return code >= 0 && code / 2 < this.routes.size() ? this.routes.get(code / 2).end(code % 2) : null;
+   }
+
+   /** Origem dos portais gemeos: o primeiro ponto escolhido. */
    public Waypoint waypointA() {
-      return this.pointA >= 0 && this.pointA < this.waypoints.size() ? this.waypoints.get(this.pointA) : null;
+      return this.point(this.pointA);
    }
 
+   /** Destino: o segundo ponto escolhido ou, se so houver um, esse mesmo. */
    public Waypoint waypointB() {
-      return this.pointB >= 0 && this.pointB < this.waypoints.size() ? this.waypoints.get(this.pointB) : null;
+      return this.point(this.pointB >= 0 ? this.pointB : this.pointA);
    }
 
-   public void addWaypoint(Waypoint point) {
-      if (this.waypoints.size() < MAX_WAYPOINTS) {
-         this.waypoints.add(point);
+   public void addRoute(String name) {
+      if (this.routes.size() < MAX_WAYPOINTS) {
+         this.routes.add(new Route(name, null, null));
          this.dirty = true;
       }
    }
 
-   public void removeWaypoint(int index) {
-      if (index >= 0 && index < this.waypoints.size()) {
-         this.waypoints.remove(index);
-         this.pointA = this.pointA == index ? -1 : this.pointA > index ? this.pointA - 1 : this.pointA;
-         this.pointB = this.pointB == index ? -1 : this.pointB > index ? this.pointB - 1 : this.pointB;
+   /** Marca uma ponta ainda vazia; as coordenadas ja marcadas nunca mudam. */
+   public boolean mark(int code, Waypoint point) {
+      if (code < 0 || code / 2 >= this.routes.size() || this.routes.get(code / 2).end(code % 2) != null) {
+         return false;
+      }
+      this.routes.set(code / 2, this.routes.get(code / 2).with(code % 2, point));
+      this.dirty = true;
+      return true;
+   }
+
+   /** Primeiro clique escolhe a origem, o segundo o destino; um terceiro recomeca. */
+   public void pick(int code) {
+      if (this.point(code) == null) {
+         return;
+      }
+      if (code == this.pointA) {
+         this.pointA = this.pointB;
+         this.pointB = -1;
+      } else if (code == this.pointB) {
+         this.pointB = -1;
+      } else if (this.pointA < 0 || this.pointB >= 0) {
+         this.pointA = code;
+         this.pointB = -1;
+      } else {
+         this.pointB = code;
+      }
+      this.dirty = true;
+   }
+
+   public void removeRoute(int index) {
+      if (index >= 0 && index < this.routes.size()) {
+         this.routes.remove(index);
+         this.pointA = shift(this.pointA, index);
+         this.pointB = shift(this.pointB, index);
          this.dirty = true;
       }
    }
 
-   public void selectA(int index) {
-      this.pointA = index;
-      this.dirty = true;
-   }
-
-   public void selectB(int index) {
-      this.pointB = index;
-      this.dirty = true;
+   private static int shift(int code, int removed) {
+      return code < 0 || code / 2 == removed ? -1 : code / 2 > removed ? code - 2 : code;
    }
 
    public boolean isAwakened() {
@@ -302,8 +332,8 @@ public class PlayerMagic {
       this.progress.putAll(other.progress);
       this.manaUpgrades = other.manaUpgrades;
       this.cooldownUpgrades = other.cooldownUpgrades;
-      this.waypoints.clear();
-      this.waypoints.addAll(other.waypoints);
+      this.routes.clear();
+      this.routes.addAll(other.routes);
       this.pointA = other.pointA;
       this.pointB = other.pointB;
       if (wasDeath) {
@@ -341,8 +371,8 @@ public class PlayerMagic {
       tag.putInt("PointA", this.pointA);
       tag.putInt("PointB", this.pointB);
       ListTag points = new ListTag();
-      this.waypoints.forEach(point -> points.add(point.save()));
-      tag.put("Waypoints", points);
+      this.routes.forEach(route -> points.add(route.save()));
+      tag.put("Routes", points);
       return tag;
    }
 
@@ -371,10 +401,20 @@ public class PlayerMagic {
       this.cooldownUpgrades = tag.getIntOr("CooldownUpgrades", 0);
       this.pointA = tag.getIntOr("PointA", -1);
       this.pointB = tag.getIntOr("PointB", -1);
-      this.waypoints.clear();
-      ListTag points = tag.getListOrEmpty("Waypoints");
+      this.routes.clear();
+      ListTag points = tag.getListOrEmpty("Routes");
       for (int i = 0; i < points.size(); i++) {
-         this.waypoints.add(Waypoint.load(points.getCompoundOrEmpty(i)));
+         this.routes.add(Route.load(points.getCompoundOrEmpty(i)));
+      }
+      // Pontos marcados na versao anterior passam a trajetos so com o ponto A.
+      ListTag old = tag.getListOrEmpty("Waypoints");
+      if (!old.isEmpty()) {
+         for (int i = 0; i < old.size(); i++) {
+            Waypoint point = Waypoint.load(old.getCompoundOrEmpty(i));
+            this.routes.add(new Route(point.name(), point, null));
+         }
+         this.pointA = -1;
+         this.pointB = -1;
       }
       this.dirty = true;
    }

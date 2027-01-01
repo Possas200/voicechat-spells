@@ -66,21 +66,24 @@ public enum Spell {
    FALCON_PUNCH("falcon_punch", "FALCON PUNCH!", new String[]{"falcon punch"}, 40, 300, "fist_kills", 20, 1),
    ARCANE_SHELTER("arcane_shelter", "build a house", 50, 600),
    FRIEND_GATE("friend_gate", "take me to my friend", 40, 600),
-   STAIRWAY("stairway", "stairway to heaven", 40, 400),
-   FROST_WALK("frost_walk", "frost walk", 25, 600),
-   STRENGTH("strength", "give me strength", 30, 1200),
-   NIGHT_SIGHT("night_sight", "let me see", 20, 600),
+   STAIRWAY("stairway", "stairway to heaven", 40, 400, "stone_mined", 200, 1),
+   FROST_WALK("frost_walk", "frost walk", 25, 600, "on_ice", 600, 20),
+   STRENGTH("strength", "give me strength", 30, 1200, "monsters", 50, 1),
+   NIGHT_SIGHT("night_sight", "let me see", 20, 600, "sleeps", 3, 1),
    CLEANSE("cleanse", "clear my body", 25, 300),
-   GRAND_TELEPORT("grand_teleport", "take me far away", 90, 1800),
+   GRAND_TELEPORT("grand_teleport", "take me far away", 90, 1800, "travelled", 5000, 1),
    TWIN_GATES("twin_gates", "open the twin gates", 80, 1800),
-   ONE_WAY_GATE("one_way_gate", "open a path", 50, 700),
+   ONE_WAY_GATE("one_way_gate", "open a path", 50, 700, "pearls", 5, 1),
+   DAYBREAK("daybreak", "let there be light", 60, 1200),
+   NIGHTFALL("nightfall", "let the night fall", 60, 1200),
    APOCALYPSE("apocalypse", "rain of the apocalypse", 0, 12000),
    JUDGEMENT("judgement", "judgement of heaven", 0, 12000),
    ABSOLUTE_ZERO("absolute_zero", "absolute zero", 0, 12000),
    BLACK_HOLE("black_hole", "black hole", 0, 12000),
    EXCALIBUR("excalibur", "excalibur", 0, 14000),
    SANCTUARY("sanctuary", "holy sanctuary", 0, 12000),
-   CHRONOS("chronos", "stop the world", 0, 12000);
+   CHRONOS("chronos", "stop the world", 0, 12000),
+   ROYAL_CASTLE("royal_castle", "build my castle", 0, 12000);
 
    private static final Spell[] VALUES = values();
    private final String id;
@@ -219,6 +222,9 @@ public enum Spell {
          case EXCALIBUR -> 0xFFD24A;
          case SANCTUARY -> 0xFFF6C0;
          case CHRONOS -> 0xC9A0FF;
+         case DAYBREAK -> 0xFFD860;
+         case NIGHTFALL -> 0x4050C0;
+         case ROYAL_CASTLE -> 0xFF9EC4;
       };
    }
 

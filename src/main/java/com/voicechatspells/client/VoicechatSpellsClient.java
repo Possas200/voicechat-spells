@@ -11,6 +11,10 @@ import com.voicechatspells.magic.PlayerMagic;
 import com.voicechatspells.magic.Spell;
 import com.voicechatspells.network.CastSpellPayload;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,6 +27,7 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 	private static final int RELEASE_GRACE_TICKS = 6;
 	public static KeyMapping pushToTalk;
 	private static KeyMapping toggleOpenMic;
+	private static KeyMapping skillTree;
 	private int releaseGrace;
 	private boolean warned;
 
@@ -33,6 +38,15 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 				"key.voicechat_spells.push_to_talk", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, category));
 		toggleOpenMic = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.voicechat_spells.toggle_open_mic", InputConstants.UNKNOWN.getValue(), category));
+		skillTree = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.voicechat_spells.skill_tree", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
+		// Botao no menu de pausa.
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof PauseScreen && client.player != null) {
+				Screens.getWidgets(screen).add(Button.builder(Component.translatable("screen.voicechat_spells.skill_tree"),
+						button -> client.gui.setScreen(new SkillTreeScreen())).bounds(6, 6, 100, 20).build());
+			}
+		});
 		GrimoireItem.openScreen = () -> Minecraft.getInstance().gui.setScreen(new GrimoireScreen());
 		VoiceManager.get().start();
 		MagicCircles.init();
@@ -55,6 +69,11 @@ public final class VoicechatSpellsClient implements ClientModInitializer {
 			overlay(client, Component.translatable(Config.get().openMic
 					? "message.voicechat_spells.open_mic_on" : "message.voicechat_spells.open_mic_off")
 					.withStyle(ChatFormatting.LIGHT_PURPLE));
+		}
+		while (skillTree.consumeClick()) {
+			if (client.gui.screen() == null) {
+				client.gui.setScreen(new SkillTreeScreen());
+			}
 		}
 		PlayerMagic magic = Magic.peek(client.player);
 		boolean awakened = magic != null && magic.isAwakened();

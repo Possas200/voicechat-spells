@@ -103,6 +103,11 @@ final class UnlockTracker {
 		if (player.isInLava() && player.isAlive()) {
 			progress(player, Spell.DRAGON_SKIN, 1);
 		}
+		var ground = player.level().getBlockState(player.getOnPos());
+		if (player.onGround() && (ground.is(Blocks.ICE) || ground.is(Blocks.PACKED_ICE) || ground.is(Blocks.BLUE_ICE)
+				|| ground.is(Blocks.FROSTED_ICE))) {
+			progress(player, Spell.FROST_WALK, 1);
+		}
 		if (!magic.isUnlocked(Spell.VANISH)) {
 			boolean still = had && horizontal < 0.01 && Math.abs(dy) < 0.01;
 			if (player.isCrouching() && still && player.level().getMaxLocalRawBrightness(player.blockPosition()) == 0) {
@@ -130,13 +135,56 @@ final class UnlockTracker {
 				progress(player, Spell.IRON_SKIN, 1);
 			}
 		}
-		if (stats.getValue(Stats.ITEM_USED.get(Items.SPIDER_EYE)) > 0) {
+		if (stats.getValue(Stats.ITEM_USED.get(Items.PUFFERFISH)) > 0) {
 			unlock(player, Spell.VENOM_CLOUD);
 		}
 		if (!magic.isUnlocked(Spell.CALL_THE_PACK) && player.level().getEntitiesOfClass(Wolf.class,
 				player.getBoundingBox().inflate(32.0), wolf -> wolf.isOwnedBy(player) && !wolf.entityTags().contains("voicechat_spells_spirit"))
 				.size() >= 3) {
 			unlock(player, Spell.CALL_THE_PACK);
+		}
+		fromStat(player, magic, Spell.STAIRWAY, stats.getValue(Stats.BLOCK_MINED.get(Blocks.STONE))
+				+ stats.getValue(Stats.BLOCK_MINED.get(Blocks.DEEPSLATE)));
+		fromStat(player, magic, Spell.STRENGTH, stats.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS)));
+		fromStat(player, magic, Spell.NIGHT_SIGHT, stats.getValue(Stats.CUSTOM.get(Stats.SLEEP_IN_BED)));
+		fromStat(player, magic, Spell.GRAND_TELEPORT, (stats.getValue(Stats.CUSTOM.get(Stats.WALK_ONE_CM))
+				+ stats.getValue(Stats.CUSTOM.get(Stats.SPRINT_ONE_CM))) / 100);
+		fromStat(player, magic, Spell.ONE_WAY_GATE, stats.getValue(Stats.ITEM_USED.get(Items.ENDER_PEARL)));
+		if (stats.getValue(Stats.ITEM_USED.get(Items.MILK_BUCKET)) > 0) {
+			unlock(player, Spell.CLEANSE);
+		}
+		if (stats.getValue(Stats.CUSTOM.get(Stats.SLEEP_IN_BED)) > 0) {
+			unlock(player, Spell.DAYBREAK);
+		}
+		if (stats.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS)) >= 10) {
+			unlock(player, Spell.NIGHTFALL);
+		}
+		if (stats.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS)) >= 200) {
+			unlock(player, Spell.JUDGEMENT);
+		}
+		if (stats.getValue(Stats.BLOCK_MINED.get(Blocks.ICE)) >= 64) {
+			unlock(player, Spell.ABSOLUTE_ZERO);
+		}
+		if (stats.getValue(Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityTypes.WITHER)) > 0) {
+			unlock(player, Spell.EXCALIBUR);
+		}
+		if (stats.getValue(Stats.ITEM_CRAFTED.get(Items.STONE_BRICKS)) >= 64) {
+			unlock(player, Spell.ROYAL_CASTLE);
+		}
+		if (advancement(player, "story/enter_the_nether")) {
+			unlock(player, Spell.TWIN_GATES);
+		}
+		if (advancement(player, "story/enter_the_end")) {
+			unlock(player, Spell.BLACK_HOLE);
+		}
+		if (advancement(player, "adventure/hero_of_the_village")) {
+			unlock(player, Spell.SANCTUARY);
+		}
+		if (advancement(player, "adventure/totem_of_undying")) {
+			unlock(player, Spell.CHRONOS);
+		}
+		if (advancement(player, "end/kill_dragon")) {
+			unlock(player, Spell.APOCALYPSE);
 		}
 		if (advancement(player, "end/kill_dragon")) {
 			unlock(player, Spell.METEOR_STORM);

@@ -140,6 +140,9 @@ public final class SpellEffects {
          case EXCALIBUR -> Archmagic.excalibur(player, power);
          case SANCTUARY -> Archmagic.sanctuary(player, power);
          case CHRONOS -> Archmagic.chronos(player, power);
+         case ROYAL_CASTLE -> Castle.build(player);
+         case DAYBREAK -> NewSpells.setTime(player, Spell.DAYBREAK, "day");
+         case NIGHTFALL -> NewSpells.setTime(player, Spell.NIGHTFALL, "night");
       };
    }
 

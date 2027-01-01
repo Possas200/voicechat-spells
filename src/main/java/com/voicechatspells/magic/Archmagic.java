@@ -49,11 +49,15 @@ final class Archmagic {
 			}
 		}
 		List<BlockPos> list = new ArrayList<>(blocks);
-		int perTick = 1200;
+		int perTick = 4000;
 		for (int start = 0; start < list.size(); start += perTick) {
 			List<BlockPos> part = list.subList(start, Math.min(list.size(), start + perTick));
 			ServerScheduler.schedule(1 + start / perTick, () -> {
 				for (BlockPos pos : part) {
+					// Nao gerar terreno novo so para o destruir.
+					if (!level.isLoaded(pos)) {
+						continue;
+					}
 					BlockState state = level.getBlockState(pos);
 					if (state.isAir() || state.getBlock().getExplosionResistance() >= 600.0F || !level.mayInteract(player, pos)) {
 						continue;
@@ -86,15 +90,15 @@ final class Archmagic {
 
 	static boolean apocalypse(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
-		Vec3 target = aimedPoint(player, 96.0);
+		Vec3 target = aimedPoint(player, 160.0);
 		RandomSource random = player.getRandom();
-		SpellFx.grand(level, target, Spell.APOCALYPSE.color(), 34.0F, 180);
-		int meteors = power > 1.0F ? 64 : 48;
+		SpellFx.grand(level, target, Spell.APOCALYPSE.color(), 64.0F, 220);
+		int meteors = power > 1.0F ? 130 : 100;
 		for (int i = 0; i < meteors; i++) {
-			ServerScheduler.schedule(40 + i * 2, () -> {
+			ServerScheduler.schedule(40 + i, () -> {
 				if (!player.isRemoved() && player.level() == level) {
-					Vec3 at = target.add((random.nextDouble() - 0.5) * 56.0, 36.0 + random.nextDouble() * 10.0,
-							(random.nextDouble() - 0.5) * 56.0);
+					Vec3 at = target.add((random.nextDouble() - 0.5) * 120.0, 36.0 + random.nextDouble() * 10.0,
+							(random.nextDouble() - 0.5) * 120.0);
 					LargeFireball meteor = new LargeFireball(level, player, new Vec3(0, -1, 0), Config.get().meteorsBreakBlocks ? 4 : 1);
 					meteor.setPos(at.x, at.y, at.z);
 					meteor.setDeltaMovement(0, -1.8, 0);
@@ -108,13 +112,13 @@ final class Archmagic {
 
 	static boolean judgement(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
-		SpellFx.grand(level, player.position(), Spell.JUDGEMENT.color(), 30.0F, 120);
+		SpellFx.grand(level, player.position(), Spell.JUDGEMENT.color(), 56.0F, 120);
 		for (int wave = 0; wave < 3; wave++) {
 			ServerScheduler.schedule(30 + wave * 20, () -> {
 				if (player.isRemoved() || player.level() != level) {
 					return;
 				}
-				for (LivingEntity target : around(player, player.position(), 48.0)) {
+				for (LivingEntity target : around(player, player.position(), 128.0)) {
 					if (!SpellEffects.isFoe(player, target)) {
 						continue;
 					}
@@ -135,27 +139,27 @@ final class Archmagic {
 	static boolean absoluteZero(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
 		Vec3 center = player.position();
-		SpellFx.grand(level, center, Spell.ABSOLUTE_ZERO.color(), 32.0F, 120);
-		for (LivingEntity target : around(player, center, 32.0)) {
+		SpellFx.grand(level, center, Spell.ABSOLUTE_ZERO.color(), 60.0F, 120);
+		for (LivingEntity target : around(player, center, 80.0)) {
 			target.setTicksFrozen(target.getTicksRequiredToFreeze() + 200);
 			SpellEffects.strike(player, target, 24.0F * power);
 		}
-		SpellEffects.freezeArea(player, power, 32.0, (int)(200 * power));
+		SpellEffects.freezeArea(player, power, 80.0, (int)(200 * power));
 		BlockPos origin = player.blockPosition();
-		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-24, -4, -24), origin.offset(24, 2, 24))) {
+		for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-56, -4, -56), origin.offset(56, 2, 56))) {
 			BlockState state = level.getBlockState(pos);
-			if (pos.distSqr(origin) <= 576 && state.is(Blocks.WATER) && state.getFluidState().isSource()) {
+			if (pos.distSqr(origin) <= 3136 && state.is(Blocks.WATER) && state.getFluidState().isSource()) {
 				level.setBlockAndUpdate(pos, Blocks.PACKED_ICE.defaultBlockState());
 			}
 		}
-		level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 2, center.z, 1500, 16, 4, 16, 0.02);
+		level.sendParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 2, center.z, 4000, 40, 5, 40, 0.02);
 		return true;
 	}
 
 	static boolean blackHole(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
-		Vec3 center = aimedPoint(player, 48.0).add(0, 4, 0);
-		SpellFx.grand(level, center.add(0, -4, 0), Spell.BLACK_HOLE.color(), 20.0F, 180);
+		Vec3 center = aimedPoint(player, 128.0).add(0, 4, 0);
+		SpellFx.grand(level, center.add(0, -4, 0), Spell.BLACK_HOLE.color(), 44.0F, 180);
 		ServerScheduler.add(new ServerScheduler.Task() {
 			private int ticks;
 
@@ -164,7 +168,7 @@ final class Archmagic {
 				this.ticks++;
 				level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z, 80, 1.5, 1.5, 1.5, 2.0);
 				level.sendParticles(ParticleTypes.SQUID_INK, center.x, center.y, center.z, 20, 0.4, 0.4, 0.4, 0.02);
-				for (LivingEntity target : around(player, center, 24.0)) {
+				for (LivingEntity target : around(player, center, 56.0)) {
 					Vec3 pull = center.subtract(target.position());
 					target.setDeltaMovement(pull.normalize().scale(Math.min(0.9, pull.length() * 0.15)));
 					target.needsSync = true;
@@ -175,7 +179,7 @@ final class Archmagic {
 				if (this.ticks < 160) {
 					return false;
 				}
-				for (LivingEntity target : around(player, center, 8.0)) {
+				for (LivingEntity target : around(player, center, 16.0)) {
 					SpellEffects.strike(player, target, 40.0F * power);
 				}
 				level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 6, 2, 2, 2, 0);
@@ -195,17 +199,17 @@ final class Archmagic {
 			}
 			Vec3 eye = player.getEyePosition();
 			Vec3 look = player.getLookAngle();
-			Vec3 end = eye.add(look.scale(110));
-			carve(player, eye.add(look.scale(5)), end, 4.5);
-			for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(5),
+			Vec3 end = eye.add(look.scale(240));
+			carve(player, eye.add(look.scale(5)), end, 7.0);
+			for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(eye, end).inflate(9),
 					e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !SpellEffects.isAlly(player, e))) {
-				if (target.getBoundingBox().inflate(4.0).clip(eye, end).isPresent()) {
+				if (target.getBoundingBox().inflate(7.0).clip(eye, end).isPresent()) {
 					SpellEffects.strike(player, target, 60.0F * power);
 				}
 			}
-			for (double d = 2; d < 110; d += 1.5) {
+			for (double d = 2; d < 240; d += 2.5) {
 				Vec3 p = eye.add(look.scale(d));
-				level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 14, 1.2, 1.2, 1.2, 0.05);
+				level.sendParticles(ParticleTypes.END_ROD, p.x, p.y, p.z, 14, 2.5, 2.5, 2.5, 0.05);
 				if (d % 12 < 1.5) {
 					SpellFx.ring(level, p, look, 5.0F, Spell.EXCALIBUR.color(), 40);
 				}
@@ -216,9 +220,9 @@ final class Archmagic {
 
 	static boolean sanctuary(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
-		SpellFx.grand(level, player.position(), Spell.SANCTUARY.color(), 24.0F, 140);
+		SpellFx.grand(level, player.position(), Spell.SANCTUARY.color(), 56.0F, 140);
 		int ticks = (int)(1200 * power);
-		for (Entity entity : level.getEntities((Entity)null, player.getBoundingBox().inflate(32), e -> e instanceof LivingEntity)) {
+		for (Entity entity : level.getEntities((Entity)null, player.getBoundingBox().inflate(128), e -> e instanceof LivingEntity)) {
 			if (entity == player || SpellEffects.isAlly(player, entity)) {
 				LivingEntity ally = (LivingEntity)entity;
 				ally.setHealth(ally.getMaxHealth());
@@ -232,8 +236,8 @@ final class Archmagic {
 	}
 
 	static boolean chronos(ServerPlayer player, float power) {
-		SpellFx.grand(player.level(), player.position(), Spell.CHRONOS.color(), 40.0F, 160);
-		SpellEffects.freezeArea(player, power, 48.0, (int)(300 * power));
+		SpellFx.grand(player.level(), player.position(), Spell.CHRONOS.color(), 72.0F, 160);
+		SpellEffects.freezeArea(player, power, 128.0, (int)(300 * power));
 		return true;
 	}
 }

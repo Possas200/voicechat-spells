@@ -24,6 +24,9 @@ public final class SpellCasting {
 		if (!magic.isAwakened()) {
 			actionBar(player, Component.translatable("message.voicechat_spells.need_grimoire").withStyle(ChatFormatting.GRAY));
 		} else if (!magic.isUnlocked(spell)) {
+			if (Discovery.tryLearn(player, magic, spell, shouted)) {
+				return;
+			}
 			actionBar(player, Component.translatable("message.voicechat_spells.not_learned", spell.displayName())
 					.withStyle(ChatFormatting.GRAY));
 		} else if (Config.get().requireWand && !player.getMainHandItem().is(ModItems.ARCANE_WAND)

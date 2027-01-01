@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw
 java = open('src/main/java/com/voicechatspells/magic/Spell.java').read()
 colors = {m.group(1): int(m.group(2), 16) for m in re.finditer(r'case ([A-Z_]+) -> 0x([0-9A-F]+);', java)}
 NEW = ['stairway', 'frost_walk', 'strength', 'night_sight', 'cleanse', 'grand_teleport', 'twin_gates', 'one_way_gate',
-       'apocalypse', 'judgement', 'absolute_zero', 'black_hole', 'excalibur', 'sanctuary', 'chronos']
+       'apocalypse', 'judgement', 'absolute_zero', 'black_hole', 'excalibur', 'sanctuary', 'chronos', 'daybreak', 'nightfall', 'royal_castle']
 for name in NEW:
     random.seed(name)
     value = colors[name.upper()]
@@ -51,4 +51,15 @@ for name in NEW:
         d.rectangle((58, 6, 62, 36), fill=w); d.rectangle((50, 34, 70, 37), fill=c); d.rectangle((58, 37, 62, 46), fill=c)
     elif name == 'chronos':
         d.ellipse((48, 14, 72, 38), outline=w, width=2); d.line((60, 26, 60, 17), fill=w, width=2); d.line((60, 26, 67, 30), fill=c, width=2)
+    if name == 'daybreak':
+        d.ellipse((50, 16, 70, 36), fill=c)
+        for i in range(8):
+            a = i * math.pi / 4
+            d.line((60 + 12 * math.cos(a), 26 + 12 * math.sin(a), 60 + 19 * math.cos(a), 26 + 19 * math.sin(a)), fill=w, width=2)
+    elif name == 'nightfall':
+        d.ellipse((50, 14, 72, 36), fill=w); d.ellipse((57, 10, 79, 32), fill=(24, 14, 46, 255))
+    elif name == 'royal_castle':
+        for x in (44, 70):
+            d.rectangle((x, 22, x + 8, 42), fill=w); d.polygon([(x - 2, 22), (x + 4, 12), (x + 10, 22)], fill=c)
+        d.rectangle((52, 30, 70, 42), fill=w); d.ellipse((54, 16, 68, 30), fill=c); d.rectangle((60, 28, 62, 34), fill=(110, 60, 50, 255))
     im.save(f'src/main/resources/assets/voicechat_spells/textures/gui/spells/{name}.png')

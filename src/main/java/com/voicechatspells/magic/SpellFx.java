@@ -305,7 +305,7 @@ public final class SpellFx {
 			float spin, @Nullable Entity follow) {
 		CircleFxPayload payload = new CircleFxPayload(at.x, at.y, at.z, yaw, pitch, radius, color, ticks, style, spin,
 				follow == null ? -1 : follow.getId());
-		for (ServerPlayer viewer : PlayerLookup.around(level, at, 96.0)) {
+		for (ServerPlayer viewer : PlayerLookup.around(level, at, 192.0)) {
 			ServerPlayNetworking.send(viewer, payload);
 		}
 	}

@@ -7,6 +7,7 @@ import com.voicechatspells.client.voice.VoiceManager;
 import com.voicechatspells.magic.Magic;
 import com.voicechatspells.magic.PlayerMagic;
 import com.voicechatspells.magic.SkillTree;
+import com.voicechatspells.magic.Route;
 import com.voicechatspells.magic.Spell;
 import com.voicechatspells.magic.Waypoint;
 import com.voicechatspells.network.GrimoirePayload;
@@ -27,7 +28,7 @@ import net.minecraft.util.FormattedCharSequence;
 /** O livro: feiticos, arvore de talentos, portais, arquimagia e lingua dos encantamentos. */
 public class GrimoireScreen extends Screen {
 	public enum Tab {
-		SPELLS, TREE, PORTALS, ARCH, LANGUAGE
+		SPELLS, PORTALS, ARCH, LANGUAGE
 	}
 
 	private static final int BOOK_WIDTH = 360;
@@ -44,6 +45,7 @@ public class GrimoireScreen extends Screen {
 	private static Spell selected = Spell.MAGIC_MISSILE;
 	private static String friend = "";
 	private int scroll;
+	private int deleting = -1;
 	private long turnedAt;
 	private PlayerMagic magic = new PlayerMagic();
 	private EditBox waypointName;
@@ -66,7 +68,7 @@ public class GrimoireScreen extends Screen {
 
 	@Override
 	protected void init() {
-		waypointName = new EditBox(this.font, left() + 10, top() + 20, 112, 14, Component.translatable("screen.voicechat_spells.waypoint_name"));
+		waypointName = new EditBox(this.font, left() + 10, top() + 20, 112, 14, Component.translatable("screen.voicechat_spells.route_name"));
 		waypointName.setMaxLength(24);
 		if (tab == Tab.PORTALS) {
 			addRenderableWidget(waypointName);
@@ -107,7 +109,6 @@ public class GrimoireScreen extends Screen {
 		book(graphics, left, top);
 		switch (tab) {
 			case SPELLS, ARCH -> spellPages(graphics, left, top);
-			case TREE -> treePages(graphics, left, top);
 			case PORTALS -> portalPages(graphics, left, top);
 			case LANGUAGE -> languagePages(graphics, left, top);
 		}
@@ -117,15 +118,15 @@ public class GrimoireScreen extends Screen {
 
 	private void tabs(GuiGraphicsExtractor graphics, int left, int top) {
 		for (Tab each : Tab.values()) {
-			int x = left + 4 + each.ordinal() * 71;
+			int x = left + 4 + each.ordinal() * 89;
 			boolean open = each == tab;
 			int y = top - (open ? 23 : 20);
 			int color = each == Tab.ARCH ? (open ? 0xFFC0392B : 0xFF7A1F1F) : (open ? 0xFF23808C : 0xFF0F4650);
-			graphics.fill(x, y, x + 68, top - 8, color);
-			graphics.fill(x, y, x + 68, y + 1, 0xFFC9D2DC);
+			graphics.fill(x, y, x + 85, top - 8, color);
+			graphics.fill(x, y, x + 85, y + 1, 0xFFC9D2DC);
 			graphics.centeredText(this.font, Component.translatable("screen.voicechat_spells.tab." + each.name().toLowerCase()),
-					x + 34, y + 3, open ? 0xFFFFF0C0 : 0xFFB8DCE0);
-			spots.add(new Spot(x, y, x + 68, top - 8, () -> show(each)));
+					x + 42, y + 3, open ? 0xFFFFF0C0 : 0xFFB8DCE0);
+			spots.add(new Spot(x, y, x + 85, top - 8, () -> show(each)));
 		}
 	}
 
@@ -257,56 +258,6 @@ public class GrimoireScreen extends Screen {
 		graphics.fill(x, at, x + 3, at + size, 0xFF8A3CB0);
 	}
 
-	private void treePages(GuiGraphicsExtractor graphics, int left, int top) {
-		boolean creative = this.minecraft.player.getAbilities().instabuild;
-		int levels = this.minecraft.player.experienceLevel;
-		for (int column = 0; column < SkillTree.BRANCHES.size(); column++) {
-			SkillTree.Branch branch = SkillTree.BRANCHES.get(column);
-			int cx = left + 26 + column * 51 + (column == 3 ? -3 : 0);
-			graphics.centeredText(this.font, Component.translatable("screen.voicechat_spells.branch." + branch.id()), cx, top + 6,
-					branch.id().equals("arch") ? 0xFF8B1A1A : TITLE);
-			for (int row = 0; row < branch.spells().size(); row++) {
-				Spell spell = branch.spells().get(row);
-				int y = top + 18 + row * 15;
-				boolean known = magic.isUnlocked(spell);
-				Spell before = SkillTree.requirement(spell);
-				boolean open = !known && (before == null || magic.isUnlocked(before));
-				if (row > 0 && !branch.id().equals("arch")) {
-					graphics.fill(cx - 1, y - 4, cx + 1, y, known ? 0xFFC9D2DC : 0xFFB0A080);
-				}
-				int border = spell == selected ? 0xFFE0303F : known ? 0xFFC9D2DC : open ? 0xFF8A3CB0 : 0xFF9A8F78;
-				graphics.fill(cx - 6, y - 1, cx + 6, y + 11, border);
-				graphics.fill(cx - 4, y + 1, cx + 4, y + 9, 0xFF000000 | (known ? spell.color() : open ? mix(spell.color(), 0x806850, 0.5F) : 0x6E6450));
-				spots.add(new Spot(cx - 8, y - 2, cx + 8, y + 12, () -> selected = spell));
-			}
-		}
-
-		Spell spell = selected;
-		Spell before = SkillTree.requirement(spell);
-		graphics.fill(left + 6, top + 153, left + BOOK_WIDTH - 6, top + 154, 0x60000000);
-		graphics.text(this.font, spell.displayName().copy().withStyle(ChatFormatting.BOLD), left + 10, top + 158, TITLE, false);
-		int cost = SkillTree.cost(spell);
-		if (magic.isUnlocked(spell)) {
-			graphics.text(this.font, Component.translatable("screen.voicechat_spells.learned_already"), left + 190, top + 158, FADED, false);
-		} else if (before != null && !magic.isUnlocked(before)) {
-			graphics.text(this.font, Component.translatable("screen.voicechat_spells.needs", before.displayName()), left + 190, top + 158, WARNING, false);
-		} else {
-			button(graphics, Component.translatable("screen.voicechat_spells.unlock", cost), left + 190, top + 157,
-					creative || levels >= cost, () -> send("unlock", spell.id()));
-		}
-		upgradeRow(graphics, left, top + 172, "screen.voicechat_spells.upgrade_mana", magic.manaUpgrades(), "up_mana", creative || levels >= 1);
-		upgradeRow(graphics, left, top + 185, "screen.voicechat_spells.upgrade_cooldown", magic.cooldownUpgrades(), "up_cooldown",
-				creative || levels >= 1);
-	}
-
-	private void upgradeRow(GuiGraphicsExtractor graphics, int left, int y, String key, int count, String action, boolean affordable) {
-		graphics.text(this.font, Component.translatable(key, String.format("%.1f", count * 0.5)), left + 10, y, INK, false);
-		boolean room = count < PlayerMagic.MAX_UPGRADES;
-		button(graphics, Component.literal("+0.5%"), left + 190, y - 1, room && affordable, () -> send(action, "1"));
-		button(graphics, Component.literal("+5%"), left + 230, y - 1, room && affordable, () -> send(action, "10"));
-		graphics.text(this.font, Component.translatable("screen.voicechat_spells.upgrade_price"), left + 262, y, FADED, false);
-	}
-
 	private void button(GuiGraphicsExtractor graphics, Component label, int x, int y, boolean active, Runnable action) {
 		int width = this.font.width(label) + 8;
 		graphics.fill(x, y, x + width, y + 11, active ? 0xFF8A3CB0 : 0xFF9A8F78);
@@ -318,46 +269,74 @@ public class GrimoireScreen extends Screen {
 	}
 
 	private void portalPages(GuiGraphicsExtractor graphics, int left, int top) {
-		graphics.text(this.font, Component.translatable("screen.voicechat_spells.waypoints"), left + 10, top + 7, TITLE, false);
-		button(graphics, Component.translatable("screen.voicechat_spells.mark"), left + 126, top + 22, true, () -> {
-			send("wp_add", waypointName.getValue());
+		graphics.text(this.font, Component.translatable("screen.voicechat_spells.routes"), left + 10, top + 7, TITLE, false);
+		button(graphics, Component.translatable("screen.voicechat_spells.new_route"), left + 126, top + 22, true, () -> {
+			send("route_add", waypointName.getValue());
 			waypointName.setValue("");
 		});
-		List<Waypoint> points = magic.waypoints();
-		int rows = 12;
-		scroll = Math.clamp(scroll, 0, Math.max(0, points.size() - rows));
-		for (int row = 0; row < rows && scroll + row < points.size(); row++) {
+		List<Route> routes = magic.routes();
+		int rows = 11;
+		scroll = Math.clamp(scroll, 0, Math.max(0, routes.size() - rows));
+		for (int row = 0; row < rows && scroll + row < routes.size(); row++) {
 			int index = scroll + row;
-			int y = top + 40 + row * 13;
-			graphics.text(this.font, this.font.plainSubstrByWidth(points.get(index).name(), 100), left + 10, y + 2, INK, false);
-			pick(graphics, "A", left + 114, y, magic.pointA() == index, () -> send("wp_a", Integer.toString(index)));
-			pick(graphics, "B", left + 130, y, magic.pointB() == index, () -> send("wp_b", Integer.toString(index)));
-			pick(graphics, "x", left + 150, y, false, () -> send("wp_del", Integer.toString(index)));
+			Route route = routes.get(index);
+			int y = top + 40 + row * 14;
+			graphics.text(this.font, this.font.plainSubstrByWidth(route.name(), 92), left + 10, y + 2, INK, false);
+			endpoint(graphics, route, index, 0, left + 106, y);
+			endpoint(graphics, route, index, 1, left + 132, y);
+			boolean asked = deleting == index;
+			pick(graphics, asked ? "?" : "x", left + 158, y, asked, () -> {
+				// Apagar pede um segundo clique.
+				if (deleting == index) {
+					send("route_del", Integer.toString(index));
+					deleting = -1;
+				} else {
+					deleting = index;
+				}
+			});
 		}
-		scrollbar(graphics, left + PAGE_WIDTH - 10, top + 40, rows * 13, points.size(), rows);
+		scrollbar(graphics, left + PAGE_WIDTH - 7, top + 40, rows * 14, routes.size(), rows);
+		if (routes.isEmpty()) {
+			wrapped(graphics, Component.translatable("screen.voicechat_spells.no_routes"), left + 10, top + 44, PAGE_WIDTH - 24, FADED);
+		}
 
 		int x = left + PAGE_WIDTH + 10;
 		int width = PAGE_WIDTH - 20;
-		int y = top + 7;
-		for (String end : new String[] {"A", "B"}) {
-			Waypoint point = end.equals("A") ? magic.waypointA() : magic.waypointB();
-			y = wrapped(graphics, Component.translatable("screen.voicechat_spells.point", end,
-					point == null ? "-" : point.name()).withStyle(ChatFormatting.BOLD), x, y, width, TITLE);
+		int y = wrapped(graphics, Component.translatable("screen.voicechat_spells.trip").withStyle(ChatFormatting.BOLD), x, top + 7, width, TITLE) + 2;
+		boolean single = magic.pointTo() < 0;
+		for (int end = 0; end < 2; end++) {
+			Waypoint point = end == 0 ? magic.waypointA() : single ? null : magic.waypointB();
+			y = wrapped(graphics, Component.literal((end + 1) + ": " + (point == null ? "-" : point.name())), x, y, width, INCANTATION);
 			if (point != null) {
 				y = wrapped(graphics, Component.literal((int)point.x() + " " + (int)point.y() + " " + (int)point.z() + "  "
 						+ point.dimension().replace("minecraft:", "")), x, y, width, FADED);
 			}
-			y += 3;
 		}
+		y = wrapped(graphics, Component.translatable("screen.voicechat_spells.trip_help"), x, y + 3, width, INK);
 		for (Spell spell : new Spell[] {Spell.GRAND_TELEPORT, Spell.TWIN_GATES, Spell.ONE_WAY_GATE}) {
-			Component text = Component.literal("\"" + SpellMatcher.words(spell, Config.get().language) + "\" ");
-			y = wrapped(graphics, text, x, y + 3, width, magic.isUnlocked(spell) ? INCANTATION : FADED);
+			Component words = Component.literal("\"" + SpellMatcher.words(spell, Config.get().language) + "\"");
+			y = wrapped(graphics, words, x, y + 3, width, magic.isUnlocked(spell) ? INCANTATION : FADED);
 			y = wrapped(graphics, Component.translatable("screen.voicechat_spells.portal." + spell.id()), x, y, width, INK);
 		}
 	}
 
+	/** Cinzento enquanto nao tem coordenadas; depois ganha cor e pode ser escolhido. */
+	private void endpoint(GuiGraphicsExtractor graphics, Route route, int index, int side, int x, int y) {
+		int code = index * 2 + side;
+		boolean set = route.end(side) != null;
+		int order = code == magic.pointFrom() ? 1 : code == magic.pointTo() ? 2 : 0;
+		int color = !set ? 0xFF9A9A9A : order > 0 ? 0xFFE08A20 : side == 0 ? 0xFF23808C : 0xFF8A3CB0;
+		graphics.fill(x, y, x + 22, y + 12, color);
+		if (order > 0) {
+			graphics.fill(x, y + 11, x + 22, y + 12, 0xFFFFF0C0);
+		}
+		String label = (side == 0 ? "A" : "B") + (order > 0 ? " " + order : "");
+		graphics.centeredText(this.font, label, x + 11, y + 2, 0xFFFFFFFF);
+		spots.add(new Spot(x, y, x + 22, y + 12, () -> send(set ? "route_pick" : "route_mark", Integer.toString(code))));
+	}
+
 	private void pick(GuiGraphicsExtractor graphics, String label, int x, int y, boolean on, Runnable action) {
-		graphics.fill(x, y, x + 12, y + 12, on ? 0xFF8A3CB0 : 0x30000000);
+		graphics.fill(x, y, x + 12, y + 12, on ? 0xFFB02020 : 0x30000000);
 		graphics.centeredText(this.font, label, x + 6, y + 2, on ? 0xFFFFF4D0 : INK);
 		spots.add(new Spot(x, y, x + 12, y + 12, action));
 	}

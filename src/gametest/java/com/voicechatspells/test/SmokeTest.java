@@ -2,6 +2,7 @@ package com.voicechatspells.test;
 
 import com.voicechatspells.Config;
 import com.voicechatspells.client.GrimoireScreen;
+import com.voicechatspells.client.SkillTreeScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,22 +47,29 @@ public class SmokeTest implements FabricClientGameTest {
 			context.setScreen(GrimoireScreen::new);
 			context.waitTicks(20);
 			context.takeScreenshot("book_learned");
-			for (GrimoireScreen.Tab tab : new GrimoireScreen.Tab[] {GrimoireScreen.Tab.TREE, GrimoireScreen.Tab.PORTALS,
+			for (GrimoireScreen.Tab tab : new GrimoireScreen.Tab[] {GrimoireScreen.Tab.PORTALS,
 					GrimoireScreen.Tab.ARCH, GrimoireScreen.Tab.LANGUAGE}) {
 				context.runOnClient(client -> ((GrimoireScreen)client.gui.screen()).show(tab));
 				if (tab == GrimoireScreen.Tab.PORTALS) {
 					context.runOnClient(client -> {
 						for (String name : new String[] {"Home", "Mine", "Village"}) {
-							ClientPlayNetworking.send(new GrimoirePayload("wp_add", name));
+							ClientPlayNetworking.send(new GrimoirePayload("route_add", name));
 						}
-						ClientPlayNetworking.send(new GrimoirePayload("wp_a", "0"));
-						ClientPlayNetworking.send(new GrimoirePayload("wp_b", "1"));
+						ClientPlayNetworking.send(new GrimoirePayload("route_mark", "0"));
+						ClientPlayNetworking.send(new GrimoirePayload("route_mark", "1"));
+						ClientPlayNetworking.send(new GrimoirePayload("route_mark", "2"));
+						ClientPlayNetworking.send(new GrimoirePayload("route_pick", "0"));
+						ClientPlayNetworking.send(new GrimoirePayload("route_pick", "2"));
 					});
 				}
 				context.waitTicks(20);
 				context.takeScreenshot("tab_" + tab.name().toLowerCase());
 			}
 			context.runOnClient(client -> ((GrimoireScreen)client.gui.screen()).show(GrimoireScreen.Tab.SPELLS));
+			context.setScreen(() -> null);
+			context.setScreen(SkillTreeScreen::new);
+			context.waitTicks(20);
+			context.takeScreenshot("skill_tree");
 			context.setScreen(() -> null);
 			context.runOnClient(client -> VoiceHud.heard(Spell.FIRE_BALL));
 			context.waitTicks(8);
@@ -229,13 +237,25 @@ public class SmokeTest implements FabricClientGameTest {
 		// Portais gemeos entre dois pontos marcados.
 		run(world, "tp @p 200.5 -60 200.5 0 0");
 		context.waitTicks(40);
-		send(context, "wp_add", "P1");
+		send(context, "route_add", "T1");
+		int route = world.getServer().computeOnServer(server -> Magic.get(player(server)).routes().size()) - 1;
+		send(context, "route_mark", Integer.toString(route * 2));
 		run(world, "tp @p 230.5 -60 200.5 0 0");
 		context.waitTicks(40);
-		send(context, "wp_add", "P2");
-		int count = world.getServer().computeOnServer(server -> Magic.get(player(server)).waypoints().size());
-		send(context, "wp_a", Integer.toString(count - 2));
-		send(context, "wp_b", Integer.toString(count - 1));
+		send(context, "route_mark", Integer.toString(route * 2 + 1));
+		// Marcar outra vez no mesmo sitio nao pode mudar as coordenadas.
+		send(context, "route_mark", Integer.toString(route * 2));
+		log("route_points_fixed", world.getServer().computeOnServer(server ->
+				Magic.get(player(server)).routes().get(route).a().x() < 210.0));
+		// Limpa a escolha feita na captura do livro e escolhe as duas pontas.
+		for (int code : world.getServer().computeOnServer(server -> new int[] {Magic.get(player(server)).pointFrom(),
+				Magic.get(player(server)).pointTo()})) {
+			if (code >= 0) {
+				send(context, "route_pick", Integer.toString(code));
+			}
+		}
+		send(context, "route_pick", Integer.toString(route * 2));
+		send(context, "route_pick", Integer.toString(route * 2 + 1));
 		run(world, "tp @p 215.5 -60 215.5 0 0");
 		context.waitTicks(20);
 		cast(context, world, Spell.TWIN_GATES);
@@ -264,6 +284,39 @@ public class SmokeTest implements FabricClientGameTest {
 			return magic.isUnlocked(Spell.FIRE_BALL) && magic.manaUpgrades() == 10 && magic.cooldownUpgrades() == 10
 					&& player(server).experienceLevel == 28;
 		}));
-		run(world, "gamemode creative @a");
+		run(world, "gamemode creative @a", "time set midnight");
+
+		// Dia e noite.
+		cast(context, world, Spell.DAYBREAK);
+		context.waitTicks(20);
+		log("daybreak", world.getServer().computeOnServer(server -> server.overworld().getDefaultClockTime() % 24000L < 12000L));
+
+		// Castelo em terreno livre, visto de cima e por dentro.
+		run(world, "tp @p 500.5 -60 500.5 0 0");
+		context.waitTicks(100);
+		cast(context, world, Spell.ROYAL_CASTLE);
+		context.waitTicks(300);
+		log("castle", world.getServer().computeOnServer(server -> {
+			var blocks = BlockPos.betweenClosedStream(483, -60, 505, 517, -45, 540)
+					.map(pos -> server.overworld().getBlockState(pos).toString()).toList();
+			for (String name : new String[] {"red_bed", "crafting_table", "furnace", "chest", "cherry_log", "cherry_leaves", "spruce_door"}) {
+				long count = blocks.stream().filter(state -> state.contains(name)).count();
+				LoggerFactory.getLogger("spelltest").info("CASTLE {} {}", name, count);
+				if (count == 0) {
+					return false;
+				}
+			}
+			return true;
+		}));
+		run(world, "tp @p 522.5 -38 492.5 38 25", "effect clear @a");
+		context.runOnClient(client -> client.player.getAbilities().flying = true);
+		context.waitTicks(200);
+		context.takeScreenshot("castle_outside");
+		run(world, "tp @p 500.5 -57 509.5 0 10");
+		context.waitTicks(100);
+		context.takeScreenshot("castle_courtyard");
+		run(world, "tp @p 500.5 -59 527.5 0 15");
+		context.waitTicks(100);
+		context.takeScreenshot("castle_hall");
 	}
 }

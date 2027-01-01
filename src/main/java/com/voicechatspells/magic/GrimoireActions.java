@@ -49,20 +49,23 @@ public final class GrimoireActions {
 					}
 				}
 			}
-			case "wp_add" -> {
+			case "route_add" -> {
 				String name = argument.strip();
-				if (name.length() > 24) {
-					name = name.substring(0, 24);
+				if (name.length() > 20) {
+					name = name.substring(0, 20);
 				}
-				if (name.isEmpty()) {
-					name = "#" + (magic.waypoints().size() + 1);
-				}
-				magic.addWaypoint(new Waypoint(name, player.level().dimension().identifier().toString(), player.getX(), player.getY(),
-						player.getZ(), player.getYRot()));
+				magic.addRoute(name.isEmpty() ? "Route " + (magic.routes().size() + 1) : name);
 			}
-			case "wp_del" -> magic.removeWaypoint(number(argument));
-			case "wp_a" -> magic.selectA(number(argument));
-			case "wp_b" -> magic.selectB(number(argument));
+			case "route_mark" -> {
+				int code = number(argument);
+				if (code >= 0 && code / 2 < magic.routes().size()) {
+					String name = magic.routes().get(code / 2).name() + (code % 2 == 0 ? " A" : " B");
+					magic.mark(code, new Waypoint(name, player.level().dimension().identifier().toString(), player.getX(), player.getY(),
+							player.getZ(), player.getYRot()));
+				}
+			}
+			case "route_pick" -> magic.pick(number(argument));
+			case "route_del" -> magic.removeRoute(number(argument));
 			default -> {
 			}
 		}

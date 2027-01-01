@@ -93,6 +93,16 @@ final class NewSpells {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
 	}
 
+	static boolean setTime(ServerPlayer player, Spell spell, String time) {
+		if (player.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+			return refuse(player, "message.voicechat_spells.no_sky");
+		}
+		var server = player.level().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "time set " + time);
+		SpellFx.grand(player.level(), player.position(), spell.color(), 10.0F, 80);
+		return true;
+	}
+
 	static boolean frostWalk(ServerPlayer player, float power) {
 		ServerLevel level = player.level();
 		int duration = (int)(1800 * power);

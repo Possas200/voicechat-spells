@@ -33,8 +33,8 @@ public final class SpellMatcher {
 		if (language.equals("en")) {
 			return spell.incantation();
 		}
-		String form = forms(spell, language).getFirst();
-		return language.equals("ja") ? form.replace(" ", "") : form;
+		// O japones mostra-se em letras latinas; o reconhecimento continua a usar a escrita japonesa.
+		return forms(spell, language.equals("ja") ? "ja_romaji" : language).getFirst();
 	}
 
 	private static Map<Spell, List<String>> load(String language) {
@@ -49,7 +49,11 @@ public final class SpellMatcher {
 				JsonElement phrases = json.get(spell.id());
 				if (phrases != null) {
 					List<String> list = new ArrayList<>();
-					phrases.getAsJsonArray().forEach(e -> list.add(e.getAsString()));
+					if (phrases.isJsonArray()) {
+						phrases.getAsJsonArray().forEach(e -> list.add(e.getAsString()));
+					} else {
+						list.add(phrases.getAsString());
+					}
 					result.put(spell, list);
 				}
 			}

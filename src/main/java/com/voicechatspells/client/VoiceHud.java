@@ -84,7 +84,7 @@ public final class VoiceHud {
 			graphics.fill(cx - offset - 2, cy - bar / 2, cx - offset, cy + bar / 2 + 1, argb(alpha, color));
 			graphics.fill(cx + offset, cy - bar / 2, cx + offset + 2, cy + bar / 2 + 1, argb(alpha, color));
 		}
-		Component line = flash ? heard.displayName() : Component.literal(voice.getPartialText().replace("[unk]", "...").trim());
+		Component line = flash ? heard.displayName() : Component.literal(com.voicechatspells.Config.get().language.equals("ja") ? "..." : voice.getPartialText().replace("[unk]", "...").trim());
 		graphics.centeredText(font, line, cx, cy + size / 2 + 3, argb((int)(255 * open), 0xFFFFFF));
 	}
 
